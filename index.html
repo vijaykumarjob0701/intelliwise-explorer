@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f3f3a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Explorer | The Intelliwise</title>
+  <meta name="description" content="AI, ML and system design explained as short guided paths with animated simulations. Free, no sign-up. By Vijay Kumar.">
+  <link rel="canonical" href="https://explorer.theintelliwise.com/">
+  <!-- Google Analytics 4: same property as blogs.theintelliwise.com. Hash routes are sent as page views. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-57ZMP2XQLQ"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-57ZMP2XQLQ', { content_group: 'explorer', send_page_view: false });
+    (function () {
+      var last = '';
+      function pv() {
+        var path = location.pathname + (location.hash || '#/');
+        if (path === last) return; last = path;
+        gtag('event', 'page_view', { page_location: location.origin + path, page_title: document.title, content_group: 'explorer' });
+      }
+      addEventListener('hashchange', function () { setTimeout(pv, 300); });
+      addEventListener('load', pv);
+    })();
+  </script>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/iw.css">
+</head>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/"><img src="/static/icon.svg" alt="" width="28" height="28"><span>Intelliwise&nbsp;Explorer</span></a>
+    <nav class="nav" id="nav">
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/explore" data-nav="explore">Explore</a>
+      <a href="#/sims" data-nav="sims">Simulations</a>
+      <a href="#/practice" data-nav="practice">Practice</a>
+      <a href="#/mock" data-nav="mock">Timed</a>
+      <a href="#/handbook" data-nav="handbook">Handbook</a>
+    </nav>
+    <div class="topbar-actions">
+      <a class="icon-btn iw-home" href="https://theintelliwise.com/" title="The Intelliwise home" aria-label="The Intelliwise home">↖</a>
+      <span class="sync" id="sync" title="Sync status"></span>
+      <button class="icon-btn" data-action="open-search" title="Search (/)" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <a class="icon-btn" href="#/settings" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="view" class="view"></main>
+
+  <nav class="tabbar" id="tabbar" hidden>
+    <a href="#/" data-nav="home"><span>🏠</span>Home</a>
+    <a href="#/explore" data-nav="explore"><span>🧭</span>Explore</a>
+    <a href="#/sims" data-nav="sims"><span>🎬</span>Sims</a>
+    <a href="#/practice" data-nav="practice"><span>🃏</span>Practice</a>
+    <a href="#/mock" data-nav="mock"><span>⏱</span>Timed</a>
+    <a href="#/handbook" data-nav="handbook"><span>📘</span>Handbook</a>
+  </nav>
+
+  <div class="search-overlay" id="search" hidden>
+    <div class="search-box">
+      <input id="search-input" type="search" placeholder="Search questions and the handbook…" autocomplete="off">
+      <div id="search-results" class="search-results"></div>
+      <p class="hint">Enter opens the first result · Esc closes</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+/* Intelliwise colours on top of the original app theme */
+:root{--accent:#2f3f3a;--accent-soft:#e7ebe8;--accent-text:#ffffff;--bg:#f6f5f2}
+:root[data-theme="dark"]{--accent:#a9c4b8;--accent-soft:#2a2f2d;--accent-text:#1d1d1f;--bg:#1d1d1f;--surface:#262628;--surface-2:#2e2e31;--border:#3a3a3d}
+.iw-home{font-weight:700;text-decoration:none}
