@@ -31,8 +31,7 @@ const store = {
 // ---------------------------------------------------------------- theme
 
 function applyTheme() {
-  const pref = store.get("theme", "system");
-  const dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 applyTheme();
@@ -337,8 +336,12 @@ const routes = [
   [/^\/?$/, renderSims],
   [/^\/sims\/?$/, renderSims],
   [/^\/sim\/([^/?]+)/, renderSimPage],
-  [/^\/settings\/?$/, renderSettings],
+  [/^\/settings\/?$/, redirectToSims],
 ];
+
+function redirectToSims() {
+  location.replace("#/sims");
+}
 
 async function route() {
   S.sims?.forEach((p) => p?.destroy?.());
@@ -1691,46 +1694,6 @@ async function finishMock() {
       <a class="btn primary" href="#/mock">New round</a><a class="btn" href="#/practice/weak">Drill weak spots</a><a class="btn" href="#/">Home</a>
     </div>`;
   clearInterval(M.timer);
-}
-
-// ---------------------------------------------------------------- settings
-
-function renderSettings() {
-  view.className = "view narrow";
-  const theme = store.get("theme", "system");
-  view.innerHTML = `
-    <div class="crumbs"><a href="#/">Walk-throughs</a> › Settings</div>
-    <h1 class="page-title">Settings</h1>
-    <div class="card grid" style="margin-top:16px">
-      <label class="field">Theme
-        <div class="seg">${["system", "light", "dark"].map((t) => `<button type="button" data-theme="${t}" class="${t === theme ? "on" : ""}">${t}</button>`).join("")}</div></label>
-    </div>
-    <div class="card grid" style="margin-top:16px">
-      <h2 style="margin:0;font-size:18px">This browser</h2>
-      <p class="muted small" style="margin:0">Theme choice stays on this device. Nothing is sent to a server.</p>
-      <div class="row">
-        <button class="btn" data-action="export">⬇️ Export local data</button>
-        <button class="btn" data-action="wipe">Clear local data</button>
-      </div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <h2 style="margin:0 0 8px;font-size:18px">Keyboard shortcuts</h2>
-      <p class="small muted" style="margin:0"><kbd>/</kbd> or <kbd>Ctrl K</kbd> filter the list · <kbd>P</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> previous / next step · <kbd>?</kbd> all shortcuts</p>
-    </div>`;
-  view.onclick = async (e) => {
-    const t = e.target.closest("[data-theme]");
-    if (t) { store.set("theme", t.dataset.theme); applyTheme(); renderSettings(); }
-    if (e.target.closest("[data-action=export]")) {
-      const dump = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(iw\.explorer\.|prep\.)/.test(k)) dump[k] = localStorage.getItem(k); }
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
-      a.download = "intelliwise-explorer-local.json"; a.click();
-    }
-    if (e.target.closest("[data-action=wipe]") && confirm("Clear local Explorer data in this browser?")) {
-      Object.keys(localStorage).filter((k) => /^(iw\.explorer\.|prep\.)/.test(k)).forEach((k) => localStorage.removeItem(k));
-      applyTheme();
-      toast("Cleared");
-    }
-  };
 }
 
 // ---------------------------------------------------------------- search
