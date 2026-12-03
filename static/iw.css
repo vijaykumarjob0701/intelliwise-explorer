@@ -3,7 +3,7 @@
 :root[data-theme="dark"]{--accent:#a9c4b8;--accent-soft:#2a2f2d;--accent-text:#1d1d1f;--bg:#1d1d1f;--surface:#262628;--surface-2:#2e2e31;--border:#3a3a3d}
 .iw-home{font-weight:700;text-decoration:none}
 
-/* Leave room for the shared site header (IW header v1) so app chrome sticks below it. */
+/* Leave room for the shared site header (IW header v2) so app chrome sticks below it. */
 .topbar { top: 3.6rem; }
 .sidebar, .rail { top: calc(3.6rem + 72px); max-height: calc(100vh - 88px - 3.6rem); }
 
