@@ -1,1 +1,279 @@
-{"title":"Debugging a wrong RAG answer, animated: walk the pipeline in order","description":"A wrong answer is traced stage by stage: is the fact in the corpus, did chunking keep it together, did it reach the top k, did a filter drop it, did reranking bury it, did the model use it. Two checks and an oracle test decide whether it is a retrieval or a generation failure.","notes":["debug-rag-wrong-answers"],"size":[900,520],"actors":[{"id":"q","type":"chip","x":220,"y":24,"text":"Q: Can contractors claim the home-office allowance?","color":"pink"},{"id":"wrong","type":"box","x":460,"y":4,"w":420,"h":44,"label":"Bot: “No, only employees can.” (wrong)","color":"red"},{"id":"stages","type":"list","x":20,"y":64,"w":420,"title":"Check each stage, in order","color":"blue","rowH":34,"items":[{"id":"s1","text":"1 Corpus: is the fact indexed at all?","tag":""},{"id":"s2","text":"2 Chunking: is the fact in one chunk?","tag":""},{"id":"s3","text":"3 Recall: is that chunk in the top k?","tag":""},{"id":"s4","text":"4 Filter: did permissions drop it?","tag":""},{"id":"s5","text":"5 Rerank: is it still in the prompt?","tag":""},{"id":"s6","text":"6 Generation: did the model use it?","tag":""}]},{"id":"trace","type":"table","x":460,"y":64,"title":"Trace for this question","color":"violet","cols":[{"label":"Rank","w":60},{"label":"Chunk","w":260,"align":"left"},{"label":"Score","w":90}],"rows":[["1","Employee allowances §2","0.88"],["2","Expense policy intro","0.84"],["3","Payroll calendar","0.81"],["…","…",""],["14","Contractor policy §5.1 ← the answer","0.71"]],"state":{"rowsShown":0}},{"id":"grid","type":"table","x":20,"y":300,"title":"Retrieval failure or generation failure?","color":"green","cols":[{"label":"Right chunk in prompt?","w":190,"align":"left"},{"label":"Answer supported by prompt?","w":220,"align":"left"},{"label":"Verdict","w":300,"align":"left"}],"rows":[["No","Yes","Retrieval failure (this case)"],["Yes","No","Generation failure"],["Yes","Yes, but source is old","Data problem"]],"state":{"rowsShown":0}},{"id":"fix","type":"text","x":20,"y":450,"w":860,"size":14,"tone":"accent","text":""}],"steps":[{"title":"Don't blame the model first","text":"The bot answered confidently and wrongly. The tempting fix is a bigger model. But if the right chunk never reached the prompt, any model will guess. Walk the pipeline **in order**, with evidence from the trace.","focus":["q","wrong","stages"]},{"title":"Stages 1 and 2 pass","text":"The contractor policy **is** indexed, and section 5.1 sits in one chunk with its heading. So ingest and chunking are fine.","focus":["stages"],"set":{"stages":{"rows":{"s1":{"state":"ok","tag":"✓ indexed"},"s2":{"state":"ok","tag":"✓ one chunk"}}}}},{"title":"Stage 3 fails: it ranked 14th","text":"The [trace](#trace) shows the answer chunk ranked **14th** with top k = 5, below chunks about employees that share more words with the question. It never reached the prompt. Found it: a **recall** problem.","focus":["trace","stages"],"set":{"trace":{"rowsShown":5,"rowTones":{"4":"bad"}},"stages":{"rows":{"s1":{"state":"ok","tag":"✓ indexed"},"s2":{"state":"ok","tag":"✓ one chunk"},"s3":{"state":"drop","tag":"✗ rank 14"},"s4":{"state":"dim"},"s5":{"state":"dim"},"s6":{"state":"dim"}}}}},{"title":"Confirm with the oracle test","text":"Put the right chunk into the prompt **by hand** and ask again. The model now answers correctly, so generation is fine: this is a **retrieval failure**. The 2×2 table is the general rule.","focus":["grid"],"set":{"grid":{"rowsShown":3,"rowTones":{"0":"ok"}}}},{"title":"Fix the stage that failed","text":"Fixes for recall: hybrid search (the word *contractor* is an exact keyword), a reranker over more candidates, query rewriting, or metadata such as worker type. Then add this question to the eval set so it stays fixed.","focus":["fix"],"set":{"fix":{"text":"After hybrid search + reranking top 30: contractor §5.1 ranks 2nd → correct answer, with citation."}}}],"id":"rag-debug"}
+{
+  "title": "Debugging a wrong RAG answer, animated: walk the pipeline in order",
+  "description": "A wrong answer is traced stage by stage: is the fact in the corpus, did chunking keep it together, did it reach the top k, did a filter drop it, did reranking bury it, did the model use it. Two checks and an oracle test decide whether it is a retrieval or a generation failure.",
+  "size": [
+    900,
+    520
+  ],
+  "actors": [
+    {
+      "id": "q",
+      "type": "chip",
+      "x": 220,
+      "y": 24,
+      "text": "Q: Can contractors claim the home-office allowance?",
+      "color": "pink"
+    },
+    {
+      "id": "wrong",
+      "type": "box",
+      "x": 460,
+      "y": 4,
+      "w": 420,
+      "h": 44,
+      "label": "Bot: “No, only employees can.” (wrong)",
+      "color": "red"
+    },
+    {
+      "id": "stages",
+      "type": "list",
+      "x": 20,
+      "y": 64,
+      "w": 420,
+      "title": "Check each stage, in order",
+      "color": "blue",
+      "rowH": 34,
+      "items": [
+        {
+          "id": "s1",
+          "text": "1 Corpus: is the fact indexed at all?",
+          "tag": ""
+        },
+        {
+          "id": "s2",
+          "text": "2 Chunking: is the fact in one chunk?",
+          "tag": ""
+        },
+        {
+          "id": "s3",
+          "text": "3 Recall: is that chunk in the top k?",
+          "tag": ""
+        },
+        {
+          "id": "s4",
+          "text": "4 Filter: did permissions drop it?",
+          "tag": ""
+        },
+        {
+          "id": "s5",
+          "text": "5 Rerank: is it still in the prompt?",
+          "tag": ""
+        },
+        {
+          "id": "s6",
+          "text": "6 Generation: did the model use it?",
+          "tag": ""
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "type": "table",
+      "x": 460,
+      "y": 64,
+      "title": "Trace for this question",
+      "color": "violet",
+      "cols": [
+        {
+          "label": "Rank",
+          "w": 60
+        },
+        {
+          "label": "Chunk",
+          "w": 260,
+          "align": "left"
+        },
+        {
+          "label": "Score",
+          "w": 90
+        }
+      ],
+      "rows": [
+        [
+          "1",
+          "Employee allowances §2",
+          "0.88"
+        ],
+        [
+          "2",
+          "Expense policy intro",
+          "0.84"
+        ],
+        [
+          "3",
+          "Payroll calendar",
+          "0.81"
+        ],
+        [
+          "…",
+          "…",
+          ""
+        ],
+        [
+          "14",
+          "Contractor policy §5.1 ← the answer",
+          "0.71"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "grid",
+      "type": "table",
+      "x": 20,
+      "y": 300,
+      "title": "Retrieval failure or generation failure?",
+      "color": "green",
+      "cols": [
+        {
+          "label": "Right chunk in prompt?",
+          "w": 190,
+          "align": "left"
+        },
+        {
+          "label": "Answer supported by prompt?",
+          "w": 220,
+          "align": "left"
+        },
+        {
+          "label": "Verdict",
+          "w": 300,
+          "align": "left"
+        }
+      ],
+      "rows": [
+        [
+          "No",
+          "Yes",
+          "Retrieval failure (this case)"
+        ],
+        [
+          "Yes",
+          "No",
+          "Generation failure"
+        ],
+        [
+          "Yes",
+          "Yes, but source is old",
+          "Data problem"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "fix",
+      "type": "text",
+      "x": 20,
+      "y": 450,
+      "w": 860,
+      "size": 14,
+      "tone": "accent",
+      "text": ""
+    }
+  ],
+  "steps": [
+    {
+      "title": "Don't blame the model first",
+      "text": "The bot answered confidently and wrongly. The tempting fix is a bigger model. But if the right chunk never reached the prompt, any model will guess. Walk the pipeline **in order**, with evidence from the trace.",
+      "focus": [
+        "q",
+        "wrong",
+        "stages"
+      ]
+    },
+    {
+      "title": "Stages 1 and 2 pass",
+      "text": "The contractor policy **is** indexed, and section 5.1 sits in one chunk with its heading. So ingest and chunking are fine.",
+      "focus": [
+        "stages"
+      ],
+      "set": {
+        "stages": {
+          "rows": {
+            "s1": {
+              "state": "ok",
+              "tag": "✓ indexed"
+            },
+            "s2": {
+              "state": "ok",
+              "tag": "✓ one chunk"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Stage 3 fails: it ranked 14th",
+      "text": "The [trace](#trace) shows the answer chunk ranked **14th** with top k = 5, below chunks about employees that share more words with the question. It never reached the prompt. Found it: a **recall** problem.",
+      "focus": [
+        "trace",
+        "stages"
+      ],
+      "set": {
+        "trace": {
+          "rowsShown": 5,
+          "rowTones": {
+            "4": "bad"
+          }
+        },
+        "stages": {
+          "rows": {
+            "s1": {
+              "state": "ok",
+              "tag": "✓ indexed"
+            },
+            "s2": {
+              "state": "ok",
+              "tag": "✓ one chunk"
+            },
+            "s3": {
+              "state": "drop",
+              "tag": "✗ rank 14"
+            },
+            "s4": {
+              "state": "dim"
+            },
+            "s5": {
+              "state": "dim"
+            },
+            "s6": {
+              "state": "dim"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Confirm with the oracle test",
+      "text": "Put the right chunk into the prompt **by hand** and ask again. The model now answers correctly, so generation is fine: this is a **retrieval failure**. The 2×2 table is the general rule.",
+      "focus": [
+        "grid"
+      ],
+      "set": {
+        "grid": {
+          "rowsShown": 3,
+          "rowTones": {
+            "0": "ok"
+          }
+        }
+      }
+    },
+    {
+      "title": "Fix the stage that failed",
+      "text": "Fixes for recall: hybrid search (the word *contractor* is an exact keyword), a reranker over more candidates, query rewriting, or metadata such as worker type. Then add this question to the eval set so it stays fixed.",
+      "focus": [
+        "fix"
+      ],
+      "set": {
+        "fix": {
+          "text": "After hybrid search + reranking top 30: contractor §5.1 ranks 2nd → correct answer, with citation."
+        }
+      }
+    }
+  ],
+  "id": "rag-debug"
+}

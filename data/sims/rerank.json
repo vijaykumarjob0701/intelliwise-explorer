@@ -1,1 +1,302 @@
-{"title":"Bi-encoder vs cross-encoder (reranker), animated","description":"A bi-encoder embeds the query and each document separately, so documents can be embedded ahead of time and compared instantly. A cross-encoder reads the query and one document together, which is more accurate but must run per pair at question time, so it is only used on the top candidates.","notes":["why-reranker-not-cross-encoder-on-everything","add-and-measure-reranker"],"size":[900,500],"actors":[{"id":"zoneBi","type":"zone","x":16,"y":12,"w":420,"h":250,"label":"Bi-encoder (first stage)","color":"violet"},{"id":"qb","type":"chip","x":110,"y":60,"text":"query","color":"pink"},{"id":"encQ","type":"box","x":40,"y":90,"w":140,"h":50,"label":"Encoder","sub":"query → vector","color":"violet"},{"id":"store","type":"store","x":250,"y":70,"w":160,"h":80,"label":"1M doc vectors","sub":"made ahead of time","color":"violet"},{"id":"dot","type":"box","x":140,"y":180,"w":170,"h":50,"label":"compare vectors","sub":"fast, but rough","color":"gray"},{"id":"zoneX","type":"zone","x":460,"y":12,"w":424,"h":250,"label":"Cross-encoder (reranker)","color":"amber","hidden":true},{"id":"pair","type":"doc","x":480,"y":44,"w":384,"h":96,"size":12.5,"lineH":20,"title":"query + one document, read together","color":"amber","hidden":true,"paragraphs":[{"text":"Q: can I get my money back after 30 days?"},{"text":"D: Refunds are possible within 14 days of purchase only."}]},{"id":"cross","type":"box","x":560,"y":170,"w":220,"h":54,"label":"Cross-encoder","sub":"relevance: 0.12","color":"amber","hidden":true},{"id":"time","type":"timeline","x":16,"y":286,"w":868,"title":"Time spent at question time (illustrative, not to scale)","labelW":230,"laneH":34,"t0":0,"t1":10,"hidden":true,"lanes":["Bi-encoder over all 1M docs","Cross-encoder over all 1M docs","Cross-encoder over the top 50"],"state":{"bars":[]}},{"id":"note","type":"text","x":16,"y":440,"w":868,"size":13,"tone":"muted","text":""},{"id":"e-qe","type":"edge","from":"qb","to":"encQ"},{"id":"e-ed","type":"edge","from":"encQ","to":"dot"},{"id":"e-sd","type":"edge","from":"store","to":"dot"},{"id":"e-pc","type":"edge","from":"pair","to":"cross","hidden":true}],"steps":[{"title":"Bi-encoder: two separate trips","text":"The first-stage retriever encodes the query **on its own**, and every document **on its own**, ahead of time. At question time it only compares vectors, which takes milliseconds even over a million [stored vectors](#store).","focus":["zoneBi","encQ","store","dot"],"flow":[{"edge":"e-qe","label":"query","color":"pink","dur":700},{"edge":"e-ed","shape":"dot","color":"violet","dur":600,"delay":750},{"edge":"e-sd","shape":"dot","color":"violet","count":5,"gap":120,"dur":600,"delay":750}]},{"title":"Why it is rough","text":"The query vector never *sees* the document. Both get squashed into one vector each, so details like **after 30 days** vs **within 14 days** can be lost. *Money back* and *refunds* look similar, so this pair scores high anyway.","focus":["dot"],"set":{"dot":{"sub":"similarity 0.86 (looks relevant)","color":"red"}}},{"title":"Cross-encoder: read them together","text":"A [cross-encoder](#cross) takes the query and one document **as one input**, so every word can attend to every other word. It notices that 30 days is outside a 14-day window and scores the pair low. Much better judgement.","show":["zoneX","pair","cross","e-pc"],"focus":["pair","cross"],"set":{"pair":{"marks":{"30":"red","14":"red","money":"violet","refunds":"violet","after":"amber","within":"amber"}}},"flow":[{"edge":"e-pc","label":"the pair","color":"amber","dur":900}],"after":{"set":{"cross":{"sub":"relevance: 0.12 (not an answer)","color":"green"}}}},{"title":"But it cannot run on everything","text":"Nothing can be computed ahead of time: the cross-encoder must run once **per (query, document) pair**, at question time. Over a million documents that takes far too long. Over the top 50 candidates it is fine.","show":["time"],"focus":["time"],"set":{"time":{"bars":[{"lane":0,"s":0,"e":0.2,"color":"violet","label":""},{"lane":1,"s":0,"e":10,"color":"red","label":"hours of compute"},{"lane":2,"s":0,"e":0.9,"color":"amber","label":""}]}}},{"title":"So: retrieve wide, rerank narrow","text":"Use both. The fast bi-encoder (or BM25, or hybrid) narrows a million documents to the **top 50-100**. The reranker reads those properly and keeps the best 5-10 for the prompt. Measure it: recall before and after, plus the added latency.","focus":["note"],"set":{"note":{"text":"Typical shape: 1,000,000 docs → retriever → top 50 → cross-encoder reranker → top 5 → prompt. The numbers are a common starting point, not a rule."}}}],"id":"rerank"}
+{
+  "title": "Bi-encoder vs cross-encoder (reranker), animated",
+  "description": "A bi-encoder embeds the query and each document separately, so documents can be embedded ahead of time and compared instantly. A cross-encoder reads the query and one document together, which is more accurate but must run per pair at question time, so it is only used on the top candidates.",
+  "size": [
+    900,
+    500
+  ],
+  "actors": [
+    {
+      "id": "zoneBi",
+      "type": "zone",
+      "x": 16,
+      "y": 12,
+      "w": 420,
+      "h": 250,
+      "label": "Bi-encoder (first stage)",
+      "color": "violet"
+    },
+    {
+      "id": "qb",
+      "type": "chip",
+      "x": 110,
+      "y": 60,
+      "text": "query",
+      "color": "pink"
+    },
+    {
+      "id": "encQ",
+      "type": "box",
+      "x": 40,
+      "y": 90,
+      "w": 140,
+      "h": 50,
+      "label": "Encoder",
+      "sub": "query → vector",
+      "color": "violet"
+    },
+    {
+      "id": "store",
+      "type": "store",
+      "x": 250,
+      "y": 70,
+      "w": 160,
+      "h": 80,
+      "label": "1M doc vectors",
+      "sub": "made ahead of time",
+      "color": "violet"
+    },
+    {
+      "id": "dot",
+      "type": "box",
+      "x": 140,
+      "y": 180,
+      "w": 170,
+      "h": 50,
+      "label": "compare vectors",
+      "sub": "fast, but rough",
+      "color": "gray"
+    },
+    {
+      "id": "zoneX",
+      "type": "zone",
+      "x": 460,
+      "y": 12,
+      "w": 424,
+      "h": 250,
+      "label": "Cross-encoder (reranker)",
+      "color": "amber",
+      "hidden": true
+    },
+    {
+      "id": "pair",
+      "type": "doc",
+      "x": 480,
+      "y": 44,
+      "w": 384,
+      "h": 96,
+      "size": 12.5,
+      "lineH": 20,
+      "title": "query + one document, read together",
+      "color": "amber",
+      "hidden": true,
+      "paragraphs": [
+        {
+          "text": "Q: can I get my money back after 30 days?"
+        },
+        {
+          "text": "D: Refunds are possible within 14 days of purchase only."
+        }
+      ]
+    },
+    {
+      "id": "cross",
+      "type": "box",
+      "x": 560,
+      "y": 170,
+      "w": 220,
+      "h": 54,
+      "label": "Cross-encoder",
+      "sub": "relevance: 0.12",
+      "color": "amber",
+      "hidden": true
+    },
+    {
+      "id": "time",
+      "type": "timeline",
+      "x": 16,
+      "y": 286,
+      "w": 868,
+      "title": "Time spent at question time (illustrative, not to scale)",
+      "labelW": 230,
+      "laneH": 34,
+      "t0": 0,
+      "t1": 10,
+      "hidden": true,
+      "lanes": [
+        "Bi-encoder over all 1M docs",
+        "Cross-encoder over all 1M docs",
+        "Cross-encoder over the top 50"
+      ],
+      "state": {
+        "bars": []
+      }
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "x": 16,
+      "y": 440,
+      "w": 868,
+      "size": 13,
+      "tone": "muted",
+      "text": ""
+    },
+    {
+      "id": "e-qe",
+      "type": "edge",
+      "from": "qb",
+      "to": "encQ"
+    },
+    {
+      "id": "e-ed",
+      "type": "edge",
+      "from": "encQ",
+      "to": "dot"
+    },
+    {
+      "id": "e-sd",
+      "type": "edge",
+      "from": "store",
+      "to": "dot"
+    },
+    {
+      "id": "e-pc",
+      "type": "edge",
+      "from": "pair",
+      "to": "cross",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "Bi-encoder: two separate trips",
+      "text": "The first-stage retriever encodes the query **on its own**, and every document **on its own**, ahead of time. At question time it only compares vectors, which takes milliseconds even over a million [stored vectors](#store).",
+      "focus": [
+        "zoneBi",
+        "encQ",
+        "store",
+        "dot"
+      ],
+      "flow": [
+        {
+          "edge": "e-qe",
+          "label": "query",
+          "color": "pink",
+          "dur": 700
+        },
+        {
+          "edge": "e-ed",
+          "shape": "dot",
+          "color": "violet",
+          "dur": 600,
+          "delay": 750
+        },
+        {
+          "edge": "e-sd",
+          "shape": "dot",
+          "color": "violet",
+          "count": 5,
+          "gap": 120,
+          "dur": 600,
+          "delay": 750
+        }
+      ]
+    },
+    {
+      "title": "Why it is rough",
+      "text": "The query vector never *sees* the document. Both get squashed into one vector each, so details like **after 30 days** vs **within 14 days** can be lost. *Money back* and *refunds* look similar, so this pair scores high anyway.",
+      "focus": [
+        "dot"
+      ],
+      "set": {
+        "dot": {
+          "sub": "similarity 0.86 (looks relevant)",
+          "color": "red"
+        }
+      }
+    },
+    {
+      "title": "Cross-encoder: read them together",
+      "text": "A [cross-encoder](#cross) takes the query and one document **as one input**, so every word can attend to every other word. It notices that 30 days is outside a 14-day window and scores the pair low. Much better judgement.",
+      "show": [
+        "zoneX",
+        "pair",
+        "cross",
+        "e-pc"
+      ],
+      "focus": [
+        "pair",
+        "cross"
+      ],
+      "set": {
+        "pair": {
+          "marks": {
+            "30": "red",
+            "14": "red",
+            "money": "violet",
+            "refunds": "violet",
+            "after": "amber",
+            "within": "amber"
+          }
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-pc",
+          "label": "the pair",
+          "color": "amber",
+          "dur": 900
+        }
+      ],
+      "after": {
+        "set": {
+          "cross": {
+            "sub": "relevance: 0.12 (not an answer)",
+            "color": "green"
+          }
+        }
+      }
+    },
+    {
+      "title": "But it cannot run on everything",
+      "text": "Nothing can be computed ahead of time: the cross-encoder must run once **per (query, document) pair**, at question time. Over a million documents that takes far too long. Over the top 50 candidates it is fine.",
+      "show": [
+        "time"
+      ],
+      "focus": [
+        "time"
+      ],
+      "set": {
+        "time": {
+          "bars": [
+            {
+              "lane": 0,
+              "s": 0,
+              "e": 0.2,
+              "color": "violet",
+              "label": ""
+            },
+            {
+              "lane": 1,
+              "s": 0,
+              "e": 10,
+              "color": "red",
+              "label": "hours of compute"
+            },
+            {
+              "lane": 2,
+              "s": 0,
+              "e": 0.9,
+              "color": "amber",
+              "label": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "So: retrieve wide, rerank narrow",
+      "text": "Use both. The fast bi-encoder (or BM25, or hybrid) narrows a million documents to the **top 50-100**. The reranker reads those properly and keeps the best 5-10 for the prompt. Measure it: recall before and after, plus the added latency.",
+      "focus": [
+        "note"
+      ],
+      "set": {
+        "note": {
+          "text": "Typical shape: 1,000,000 docs → retriever → top 50 → cross-encoder reranker → top 5 → prompt. The numbers are a common starting point, not a rule."
+        }
+      }
+    }
+  ],
+  "id": "rerank"
+}

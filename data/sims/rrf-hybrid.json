@@ -1,1 +1,291 @@
-{"title":"Hybrid search with RRF, animated","description":"A keyword search and a vector search each return a ranked list. Reciprocal Rank Fusion gives every document 1/(60 + rank) per list and adds them, so documents that both searches like rise to the top.","notes":["hybrid-search-rrf-across-vector-stores","bm25-vs-dense-vs-hybrid-search"],"size":[900,470],"actors":[{"id":"q","type":"chip","x":450,"y":26,"text":"query: ERR-504 when I export a big report","color":"pink"},{"id":"bm","type":"table","x":20,"y":60,"title":"Keyword search (BM25)","color":"amber","cols":[{"label":"Rank","w":54},{"label":"Document","w":220,"align":"left"},{"label":"Score","w":70}],"rows":[["1","d1 ERR-504 error codes page","11.2"],["2","d3 Export limits","7.9"],["3","d2 Timeouts on big exports","6.1"],["4","d5 Release notes 4.2","3.0"]],"state":{"rowsShown":0}},{"id":"de","type":"table","x":470,"y":60,"title":"Vector search (dense)","color":"violet","cols":[{"label":"Rank","w":54},{"label":"Document","w":220,"align":"left"},{"label":"Score","w":70}],"rows":[["1","d2 Timeouts on big exports","0.89"],["2","d3 Export limits","0.86"],["3","d4 Report scheduling","0.81"],["4","d1 ERR-504 error codes page","0.78"]],"state":{"rowsShown":0}},{"id":"fused","type":"table","x":120,"y":250,"title":"Fused with RRF (k = 60), score × 1000","color":"green","cols":[{"label":"Doc","w":210,"align":"left"},{"label":"From BM25","w":140},{"label":"From vector","w":140},{"label":"Total","w":90}],"rows":[["d2 Timeouts on big exports","1/63 = 15.87","1/61 = 16.39","32.27"],["d3 Export limits","1/62 = 16.13","1/62 = 16.13","32.26"],["d1 ERR-504 error codes","1/61 = 16.39","1/64 = 15.63","32.02"],["d4 Report scheduling","–","1/63 = 15.87","15.87"],["d5 Release notes 4.2","1/64 = 15.63","–","15.63"]],"state":{"rowsShown":0}},{"id":"note","type":"text","x":120,"y":448,"w":680,"size":12.5,"tone":"muted","text":""}],"steps":[{"title":"Two searches, two opinions","text":"The query has an exact code (*ERR-504*) and plain words. [Keyword search](#bm) loves the error-code page. [Vector search](#de) prefers documents about slow exports. Each returns its own ranked list.","focus":["bm","de","q"],"set":{"bm":{"rowsShown":4},"de":{"rowsShown":4}}},{"title":"You cannot add the raw scores","text":"BM25 scores look like 11.2; cosine scores look like 0.89. They are on different scales, so adding them would let BM25 win every time. RRF ignores the scores and uses only the **rank** in each list.","focus":["bm","de"],"set":{"bm":{"rowsShown":4,"tones":{"0,2":"bad","1,2":"bad","2,2":"bad","3,2":"bad"}},"de":{"rowsShown":4,"tones":{"0,2":"bad","1,2":"bad","2,2":"bad","3,2":"bad"}}}},{"title":"Each list gives 1 / (60 + rank)","text":"For every list a document appears in, it gets **1 / (k + rank)**, usually with k = 60. Rank 1 gives 1/61, rank 2 gives 1/62, and so on. The big k keeps any single list from dominating.","focus":["fused"],"set":{"fused":{"rowsShown":5,"cells":{"0,3":"","1,3":"","2,3":"","3,3":"","4,3":""}}}},{"title":"Add them up","text":"Documents that **both** searches rank well come out on top: *d2* and *d3* are near the top of both lists. The error-code page *d1* stays close behind. A document only one list liked (*d4*, *d5*) falls to the bottom.","focus":["fused"],"set":{"fused":{"rowsShown":5,"rowTones":{"0":"ok","1":"ok","2":"hi","3":"dim","4":"dim"},"cells":{"0,3":"32.27","1,3":"32.26","2,3":"32.02","3,3":"15.87","4,3":"15.63"}}}},{"title":"Then rerank","text":"RRF is a cheap, robust way to merge, and most vector stores support it. It is still rough, so production systems usually send the fused top 20-50 to a **reranker** that reads the query and each document together.","focus":["note"],"set":{"note":{"text":"Tune it with real queries and recall@k (question 52). If keyword matches matter more, give the BM25 list more weight or keep more of its results."}}}],"id":"rrf-hybrid"}
+{
+  "title": "Hybrid search with RRF, animated",
+  "description": "A keyword search and a vector search each return a ranked list. Reciprocal Rank Fusion gives every document 1/(60 + rank) per list and adds them, so documents that both searches like rise to the top.",
+  "size": [
+    900,
+    470
+  ],
+  "actors": [
+    {
+      "id": "q",
+      "type": "chip",
+      "x": 450,
+      "y": 26,
+      "text": "query: ERR-504 when I export a big report",
+      "color": "pink"
+    },
+    {
+      "id": "bm",
+      "type": "table",
+      "x": 20,
+      "y": 60,
+      "title": "Keyword search (BM25)",
+      "color": "amber",
+      "cols": [
+        {
+          "label": "Rank",
+          "w": 54
+        },
+        {
+          "label": "Document",
+          "w": 220,
+          "align": "left"
+        },
+        {
+          "label": "Score",
+          "w": 70
+        }
+      ],
+      "rows": [
+        [
+          "1",
+          "d1 ERR-504 error codes page",
+          "11.2"
+        ],
+        [
+          "2",
+          "d3 Export limits",
+          "7.9"
+        ],
+        [
+          "3",
+          "d2 Timeouts on big exports",
+          "6.1"
+        ],
+        [
+          "4",
+          "d5 Release notes 4.2",
+          "3.0"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "de",
+      "type": "table",
+      "x": 470,
+      "y": 60,
+      "title": "Vector search (dense)",
+      "color": "violet",
+      "cols": [
+        {
+          "label": "Rank",
+          "w": 54
+        },
+        {
+          "label": "Document",
+          "w": 220,
+          "align": "left"
+        },
+        {
+          "label": "Score",
+          "w": 70
+        }
+      ],
+      "rows": [
+        [
+          "1",
+          "d2 Timeouts on big exports",
+          "0.89"
+        ],
+        [
+          "2",
+          "d3 Export limits",
+          "0.86"
+        ],
+        [
+          "3",
+          "d4 Report scheduling",
+          "0.81"
+        ],
+        [
+          "4",
+          "d1 ERR-504 error codes page",
+          "0.78"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "fused",
+      "type": "table",
+      "x": 120,
+      "y": 250,
+      "title": "Fused with RRF (k = 60), score × 1000",
+      "color": "green",
+      "cols": [
+        {
+          "label": "Doc",
+          "w": 210,
+          "align": "left"
+        },
+        {
+          "label": "From BM25",
+          "w": 140
+        },
+        {
+          "label": "From vector",
+          "w": 140
+        },
+        {
+          "label": "Total",
+          "w": 90
+        }
+      ],
+      "rows": [
+        [
+          "d2 Timeouts on big exports",
+          "1/63 = 15.87",
+          "1/61 = 16.39",
+          "32.27"
+        ],
+        [
+          "d3 Export limits",
+          "1/62 = 16.13",
+          "1/62 = 16.13",
+          "32.26"
+        ],
+        [
+          "d1 ERR-504 error codes",
+          "1/61 = 16.39",
+          "1/64 = 15.63",
+          "32.02"
+        ],
+        [
+          "d4 Report scheduling",
+          "–",
+          "1/63 = 15.87",
+          "15.87"
+        ],
+        [
+          "d5 Release notes 4.2",
+          "1/64 = 15.63",
+          "–",
+          "15.63"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "x": 120,
+      "y": 448,
+      "w": 680,
+      "size": 12.5,
+      "tone": "muted",
+      "text": ""
+    }
+  ],
+  "steps": [
+    {
+      "title": "Two searches, two opinions",
+      "text": "The query has an exact code (*ERR-504*) and plain words. [Keyword search](#bm) loves the error-code page. [Vector search](#de) prefers documents about slow exports. Each returns its own ranked list.",
+      "focus": [
+        "bm",
+        "de",
+        "q"
+      ],
+      "set": {
+        "bm": {
+          "rowsShown": 4
+        },
+        "de": {
+          "rowsShown": 4
+        }
+      }
+    },
+    {
+      "title": "You cannot add the raw scores",
+      "text": "BM25 scores look like 11.2; cosine scores look like 0.89. They are on different scales, so adding them would let BM25 win every time. RRF ignores the scores and uses only the **rank** in each list.",
+      "focus": [
+        "bm",
+        "de"
+      ],
+      "set": {
+        "bm": {
+          "rowsShown": 4,
+          "tones": {
+            "0,2": "bad",
+            "1,2": "bad",
+            "2,2": "bad",
+            "3,2": "bad"
+          }
+        },
+        "de": {
+          "rowsShown": 4,
+          "tones": {
+            "0,2": "bad",
+            "1,2": "bad",
+            "2,2": "bad",
+            "3,2": "bad"
+          }
+        }
+      }
+    },
+    {
+      "title": "Each list gives 1 / (60 + rank)",
+      "text": "For every list a document appears in, it gets **1 / (k + rank)**, usually with k = 60. Rank 1 gives 1/61, rank 2 gives 1/62, and so on. The big k keeps any single list from dominating.",
+      "focus": [
+        "fused"
+      ],
+      "set": {
+        "fused": {
+          "rowsShown": 5,
+          "cells": {
+            "0,3": "",
+            "1,3": "",
+            "2,3": "",
+            "3,3": "",
+            "4,3": ""
+          }
+        }
+      }
+    },
+    {
+      "title": "Add them up",
+      "text": "Documents that **both** searches rank well come out on top: *d2* and *d3* are near the top of both lists. The error-code page *d1* stays close behind. A document only one list liked (*d4*, *d5*) falls to the bottom.",
+      "focus": [
+        "fused"
+      ],
+      "set": {
+        "fused": {
+          "rowsShown": 5,
+          "rowTones": {
+            "0": "ok",
+            "1": "ok",
+            "2": "hi",
+            "3": "dim",
+            "4": "dim"
+          },
+          "cells": {
+            "0,3": "32.27",
+            "1,3": "32.26",
+            "2,3": "32.02",
+            "3,3": "15.87",
+            "4,3": "15.63"
+          }
+        }
+      }
+    },
+    {
+      "title": "Then rerank",
+      "text": "RRF is a cheap, robust way to merge, and most vector stores support it. It is still rough, so production systems usually send the fused top 20-50 to a **reranker** that reads the query and each document together.",
+      "focus": [
+        "note"
+      ],
+      "set": {
+        "note": {
+          "text": "Tune it with real queries and recall@k (question 52). If keyword matches matter more, give the BM25 list more weight or keep more of its results."
+        }
+      }
+    }
+  ],
+  "id": "rrf-hybrid"
+}

@@ -1,1 +1,193 @@
-{"title":"Vector memory math, animated","description":"1 million 768-dimension float32 vectors take 3.07 GB (2.86 GiB) raw. 10 million 1,536-dimension vectors take 61.44 GB (57.22 GiB). Index, metadata and replicas add more; compression shrinks the vector part. GB is decimal; GiB uses 1024.","notes":["vector-memory-math-1m-768","scale-1m-to-100m-vectors","design-vector-store-saas-support-bot"],"size":[900,500],"actors":[{"id":"calc","type":"table","x":20,"y":20,"title":"1 million chunks, 768 dimensions","color":"blue","cols":[{"label":"Step","w":360,"align":"left"},{"label":"Result","w":200}],"rows":[["1,000,000 × 768 × 4 bytes (float32)","3.07 GB raw"],["+ HNSW links (M = 16: ~128 B per vector)","≈ 3.2 GB"],["× 1.5 rule of thumb (index, metadata, temp)","≈ 4.6 GB"],["× 2 with one replica","≈ 9.2 GB"]],"state":{"rowsShown":0}},{"id":"fmt","type":"bars","x":20,"y":190,"w":860,"rowH":32,"labelW":230,"valueW":100,"title":"Raw vectors for 1M × 768 by number format","color":"green","max":3.07,"format":"raw","items":[{"label":"float32","value":3.07},{"label":"float16 / halfvec","value":1.54},{"label":"int8","value":0.77},{"label":"binary or PQ (96 B)","value":0.096}],"state":{"values":[0,0,0,0],"valueText":["","","",""]}},{"id":"scale","type":"text","x":20,"y":370,"w":860,"size":16,"tone":"accent","text":""},{"id":"note","type":"text","x":20,"y":410,"w":860,"size":13,"tone":"muted","text":""}],"steps":[{"title":"Raw vectors: count × dimensions × bytes","text":"Start with plain arithmetic: **1,000,000 × 768 × 4 bytes = 3.07 GB** of float32 numbers. That is only the vectors.","focus":["calc"],"set":{"calc":{"rowsShown":1}}},{"title":"Add the index and the rest","text":"HNSW stores neighbour links, roughly 128 bytes per vector with M = 16. Ids, metadata, versions and temporary segments add more, so a common starting estimate (Qdrant's) is **raw × 1.5**: about 4.6 GB. A replica doubles it.","focus":["calc"],"set":{"calc":{"rowsShown":4,"rowTones":{"2":"hi","3":"warn"}}}},{"title":"Compression shrinks the vector part","text":"Half precision halves it, int8 quarters it, and binary or PQ codes take about **96 MB**, 32 times less, usually with rescoring from full vectors on disk. 1M × 768 fits easily on one server even uncompressed.","focus":["fmt"],"set":{"fmt":{"values":[3.07,1.54,0.77,0.096],"valueText":["3.07 GB","1.54 GB","0.77 GB","0.096 GB"]}}},{"title":"Now scale it up","text":"The same formula at **10 million × 1,536** is **61.44 GB**, which is **57.22 GiB**. At 100 million × 768 it is 307 GB raw before index and replicas. Press **Try it yourself**, set 10,000,000 and 1,536, and you will see both units. IVF-Flat is not a memory saving versus flat.","focus":["scale"],"set":{"scale":{"text":"10,000,000 × 1,536 × 4 B = 61.44 GB (57.22 GiB) raw float32. 100,000,000 × 768 × 4 B = 307 GB raw."},"note":{"text":"GB is decimal (10³); GiB is 1024³. Always measure on your engine: this is a starting estimate, not a guarantee."}}}],"playground":{"kind":"vecmem","step":4,"title":"Try it yourself: how much RAM?","text":"Pick the number of vectors, the width and the copies. Each bar is one number format, with index and metadata included unless you untick it.","bars":"fmt","readout":"scale"},"id":"vector-memory"}
+{
+  "title": "Vector memory math, animated",
+  "description": "1 million 768-dimension float32 vectors take 3.07 GB (2.86 GiB) raw. 10 million 1,536-dimension vectors take 61.44 GB (57.22 GiB). Index, metadata and replicas add more; compression shrinks the vector part. GB is decimal; GiB uses 1024.",
+  "size": [
+    900,
+    500
+  ],
+  "actors": [
+    {
+      "id": "calc",
+      "type": "table",
+      "x": 20,
+      "y": 20,
+      "title": "1 million chunks, 768 dimensions",
+      "color": "blue",
+      "cols": [
+        {
+          "label": "Step",
+          "w": 360,
+          "align": "left"
+        },
+        {
+          "label": "Result",
+          "w": 200
+        }
+      ],
+      "rows": [
+        [
+          "1,000,000 × 768 × 4 bytes (float32)",
+          "3.07 GB raw"
+        ],
+        [
+          "+ HNSW links (M = 16: ~128 B per vector)",
+          "≈ 3.2 GB"
+        ],
+        [
+          "× 1.5 rule of thumb (index, metadata, temp)",
+          "≈ 4.6 GB"
+        ],
+        [
+          "× 2 with one replica",
+          "≈ 9.2 GB"
+        ]
+      ],
+      "state": {
+        "rowsShown": 0
+      }
+    },
+    {
+      "id": "fmt",
+      "type": "bars",
+      "x": 20,
+      "y": 190,
+      "w": 860,
+      "rowH": 32,
+      "labelW": 230,
+      "valueW": 100,
+      "title": "Raw vectors for 1M × 768 by number format",
+      "color": "green",
+      "max": 3.07,
+      "format": "raw",
+      "items": [
+        {
+          "label": "float32",
+          "value": 3.07
+        },
+        {
+          "label": "float16 / halfvec",
+          "value": 1.54
+        },
+        {
+          "label": "int8",
+          "value": 0.77
+        },
+        {
+          "label": "binary or PQ (96 B)",
+          "value": 0.096
+        }
+      ],
+      "state": {
+        "values": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "valueText": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "scale",
+      "type": "text",
+      "x": 20,
+      "y": 370,
+      "w": 860,
+      "size": 16,
+      "tone": "accent",
+      "text": ""
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "x": 20,
+      "y": 410,
+      "w": 860,
+      "size": 13,
+      "tone": "muted",
+      "text": ""
+    }
+  ],
+  "steps": [
+    {
+      "title": "Raw vectors: count × dimensions × bytes",
+      "text": "Start with plain arithmetic: **1,000,000 × 768 × 4 bytes = 3.07 GB** of float32 numbers. That is only the vectors.",
+      "focus": [
+        "calc"
+      ],
+      "set": {
+        "calc": {
+          "rowsShown": 1
+        }
+      }
+    },
+    {
+      "title": "Add the index and the rest",
+      "text": "HNSW stores neighbour links, roughly 128 bytes per vector with M = 16. Ids, metadata, versions and temporary segments add more, so a common starting estimate (Qdrant's) is **raw × 1.5**: about 4.6 GB. A replica doubles it.",
+      "focus": [
+        "calc"
+      ],
+      "set": {
+        "calc": {
+          "rowsShown": 4,
+          "rowTones": {
+            "2": "hi",
+            "3": "warn"
+          }
+        }
+      }
+    },
+    {
+      "title": "Compression shrinks the vector part",
+      "text": "Half precision halves it, int8 quarters it, and binary or PQ codes take about **96 MB**, 32 times less, usually with rescoring from full vectors on disk. 1M × 768 fits easily on one server even uncompressed.",
+      "focus": [
+        "fmt"
+      ],
+      "set": {
+        "fmt": {
+          "values": [
+            3.07,
+            1.54,
+            0.77,
+            0.096
+          ],
+          "valueText": [
+            "3.07 GB",
+            "1.54 GB",
+            "0.77 GB",
+            "0.096 GB"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Now scale it up",
+      "text": "The same formula at **10 million × 1,536** is **61.44 GB**, which is **57.22 GiB**. At 100 million × 768 it is 307 GB raw before index and replicas. Press **Try it yourself**, set 10,000,000 and 1,536, and you will see both units. IVF-Flat is not a memory saving versus flat.",
+      "focus": [
+        "scale"
+      ],
+      "set": {
+        "scale": {
+          "text": "10,000,000 × 1,536 × 4 B = 61.44 GB (57.22 GiB) raw float32. 100,000,000 × 768 × 4 B = 307 GB raw."
+        },
+        "note": {
+          "text": "GB is decimal (10³); GiB is 1024³. Always measure on your engine: this is a starting estimate, not a guarantee."
+        }
+      }
+    }
+  ],
+  "playground": {
+    "kind": "vecmem",
+    "step": 4,
+    "title": "Try it yourself: how much RAM?",
+    "text": "Pick the number of vectors, the width and the copies. Each bar is one number format, with index and metadata included unless you untick it.",
+    "bars": "fmt",
+    "readout": "scale"
+  },
+  "id": "vector-memory"
+}

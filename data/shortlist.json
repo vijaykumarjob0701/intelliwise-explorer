@@ -1,0 +1,59 @@
+{
+  "themes": [
+    {
+      "id": "models",
+      "title": "How a model writes",
+      "order": 1,
+      "sims": [
+        {"id": "sampling", "why": "Playground for temperature, top-k and top-p, the most widely asked sampling idea. Also a free game."},
+        {"id": "tokens", "why": "Clears up what a token is and why cost and context are counted in tokens. Also a free game."},
+        {"id": "kv-cache", "why": "Core inference idea: why generation speeds up after the first token, and what memory it costs."},
+        {"id": "semantic-cache", "why": "Playground for reuse of near-identical answers, a practical cost cut that people keep asking about."}
+      ]
+    },
+    {
+      "id": "vectors",
+      "title": "Vectors and indexes",
+      "order": 2,
+      "sims": [
+        {"id": "distance-metrics", "why": "Playground for cosine, dot product and L2, the base of every embedding question. Also a free game."},
+        {"id": "hnsw", "why": "The graph index most production vector stores use. Also a Pro game."},
+        {"id": "ivf", "why": "The coarse-cluster index that scales search to millions of vectors. Also a Pro game."},
+        {"id": "pq", "why": "How product quantisation shrinks vectors so they fit in memory. Also a Pro game."},
+        {"id": "vector-memory", "why": "Playground for the RAM maths of dimensions, count and precision, a question that comes up constantly."}
+      ]
+    },
+    {
+      "id": "search",
+      "title": "Keyword and hybrid search",
+      "order": 3,
+      "sims": [
+        {"id": "bm25", "why": "Playground for the keyword ranker that still sits under most search stacks. Also a free game."},
+        {"id": "rrf-hybrid", "why": "How BM25 and vectors are fused with reciprocal rank fusion. Also a Pro game."},
+        {"id": "rerank", "why": "Bi-encoder recall versus a cross-encoder rerank, the usual second stage. Also a Pro game."}
+      ]
+    },
+    {
+      "id": "rag",
+      "title": "RAG",
+      "order": 4,
+      "sims": [
+        {"id": "rag-pipeline", "why": "The end-to-end retrieve-then-generate path, the foundation before any of the later RAG walks."},
+        {"id": "chunking", "why": "Playground for size, overlap and splitter choice, the step that makes or breaks retrieval. Also a free game."},
+        {"id": "rag-debug", "why": "A wrong-answer walk that teaches how to tell a retrieval miss from a generation miss. Also a Pro game."},
+        {"id": "similarity-not-relevance", "why": "A 0.91 similar chunk can still be the wrong answer; this is the trap people miss first."}
+      ]
+    },
+    {
+      "id": "agents",
+      "title": "Agents and safety",
+      "order": 5,
+      "sims": [
+        {"id": "agent-vs-chatbot", "why": "The clean split between a chat that answers and a loop that acts, before the later agent walks."},
+        {"id": "pick-agentic-pattern", "why": "When to use ReAct, plan-then-act, or a tool router. Also a Pro game."},
+        {"id": "agent-loop", "why": "The observe-think-act cycle, including a cap and a mid-run course change."},
+        {"id": "prompt-injection", "why": "How untrusted retrieved or tool text can override the system prompt, a core safety idea."}
+      ]
+    }
+  ]
+}

@@ -74,7 +74,7 @@ h1, h2, h3 { line-height: 1.25; }
 .sync.pending { color: var(--reviewing); }
 .sync.offline { color: var(--learning); }
 
-.view { max-width: 1080px; margin: 0 auto; padding: 24px 20px 96px; }
+.view { max-width: 1080px; margin: 0 auto; padding: 24px 20px 40px; }
 .view.narrow { max-width: 780px; }
 
 .tabbar {
@@ -92,7 +92,7 @@ h1, h2, h3 { line-height: 1.25; }
   .nav { display: none; }
   .tabbar:not([hidden]) { display: flex; }
   .topbar { padding: 8px 14px; gap: 12px; }
-  .view { padding: 16px 14px 96px; }
+  .view { padding: 16px 14px 32px; }
 }
 
 /* ---------- generic ---------- */
@@ -1104,3 +1104,8 @@ input.hb-check, input.hb-plan-check { width: 18px; height: 18px; accent-color: v
 
 /* DSA notes: time and space complexity chips on the question page */
 .pill.complexity code { font-size: 0.92em; background: none; padding: 0; color: inherit; }
+
+.lede { font-size: 17px; color: var(--muted); max-width: 62ch; margin: 8px 0 0; }
+.section-title { font-size: 18px; margin: 0 0 12px; }
+.app-label { font-weight: 700; color: var(--text); text-decoration: none; }
+.app-label:hover { text-decoration: none; }

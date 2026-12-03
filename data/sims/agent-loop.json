@@ -1,1 +1,352 @@
-{"title":"An agent stuck in a loop, animated: detect, cap, change course","description":"An agent keeps calling the same failing tool with the same arguments and burns its budget. A loop guard notices the repeated call, stops it, and switches strategy: a different tool, a question to the user, or a clean stop.","notes":["fix-agent-stuck-in-loop","agentic-evals-tools-steps-outcomes"],"size":[900,480],"actors":[{"id":"agent","type":"box","x":30,"y":110,"w":190,"h":64,"label":"Agent (LLM)","icon":"🤖","sub":"goal: find order 42","color":"blue"},{"id":"tool","type":"box","x":420,"y":110,"w":220,"h":64,"label":"search_orders(id=42)","icon":"🔧","sub":"returns: error 500","color":"gray"},{"id":"guard","type":"box","x":220,"y":250,"w":230,"h":64,"label":"Loop guard","icon":"🛡","sub":"same call 3 times? stop","color":"green","hidden":true},{"id":"calls","type":"list","x":680,"y":20,"w":200,"title":"Tool calls","color":"gray","rowH":28,"items":[{"id":"c1","text":"1 search_orders(42)","tag":"500"},{"id":"c2","text":"2 search_orders(42)","tag":"500"},{"id":"c3","text":"3 search_orders(42)","tag":"500"},{"id":"c4","text":"4 search_orders(42)","tag":"500"},{"id":"c5","text":"5 search_orders(42)","tag":"500"},{"id":"c6","text":"… 40 more","tag":""}],"state":{"order":[]}},{"id":"budget","type":"bars","x":30,"y":360,"w":600,"rowH":32,"labelW":150,"valueW":80,"title":"Budget used","color":"amber","max":100,"format":"raw","items":[{"label":"Steps (max 15)","value":0},{"label":"Tokens (max 50K)","value":0}],"state":{"values":[0,0],"valueText":["",""]}},{"id":"outcome","type":"text","x":680,"y":250,"w":200,"size":14,"tone":"accent","text":""},{"id":"e-at","type":"edge","from":"agent","to":"tool","curve":-30},{"id":"e-ta","type":"edge","from":"tool","to":"agent","curve":-30},{"id":"e-ag","type":"edge","from":"agent","to":"guard","hidden":true}],"steps":[{"title":"Call, fail, try again","text":"The [agent](#agent) calls [search_orders](#tool), which fails with an error. The model does what models often do: it decides to **try the same thing again**.","focus":["agent","tool","calls"],"set":{"calls":{"order":["c1","c2"]}},"flow":[{"edge":"e-at","label":"call","color":"blue","dur":600},{"edge":"e-ta","label":"500","color":"red","dur":600,"delay":650},{"edge":"e-at","label":"call","color":"blue","dur":600,"delay":1300},{"edge":"e-ta","label":"500","color":"red","dur":600,"delay":1950}]},{"title":"The loop eats the budget","text":"Nothing changes between attempts, so nothing improves. Without limits the loop runs until a timeout or a surprise invoice: dozens of identical calls, each one re-sending the whole conversation as tokens.","focus":["calls","budget"],"set":{"calls":{"order":["c1","c2","c3","c4","c5","c6"],"rows":{"c6":{"state":"drop"}}},"budget":{"values":[100,92],"valueText":["45 steps!","46K tokens"],"states":["cut","cut"]},"tool":{"color":"red"}},"flow":[{"edge":"e-at","shape":"dot","color":"blue","loop":true,"every":380,"dur":400,"count":10},{"edge":"e-ta","shape":"dot","color":"red","loop":true,"every":380,"dur":400,"delay":200,"count":10}]},{"title":"Detect repeats outside the model","text":"A [loop guard](#guard) in normal code watches every call. The same tool with the **same arguments 3 times** in a row, or no progress for N steps, trips it. There are also hard caps on steps and tokens.","show":["guard","e-ag"],"focus":["guard","calls"],"set":{"calls":{"order":["c1","c2","c3"],"rows":{"c3":{"state":"warn","tag":"repeat ×3"}}},"budget":{"values":[20,14],"valueText":["3 of 15","7K"],"states":["keep","keep"]},"tool":{"color":"gray"}},"flow":[{"edge":"e-ag","label":"call #3","color":"amber","dur":800}],"after":{"set":{"guard":{"badge":"tripped","badgeTone":"amber"}}}},{"title":"Change course, or stop cleanly","text":"When the guard trips, the agent is told what happened and must **change strategy**: try a different tool, ask the user for missing details, or hand over to a person with a clear message. Retrying the identical call is no longer allowed.","focus":["outcome","agent"],"set":{"outcome":{"text":"→ “The order system is not responding. I've opened ticket #881 and will email you when it's back.”"},"agent":{"sub":"new plan: escalate"}}},{"title":"Test it","text":"Add loop cases to your agent eval suite: a tool that always errors, a tool that returns the same page forever. Check the agent stops within the step budget and tells the user something useful.","focus":["budget"]}],"id":"agent-loop"}
+{
+  "title": "An agent stuck in a loop, animated: detect, cap, change course",
+  "description": "An agent keeps calling the same failing tool with the same arguments and burns its budget. A loop guard notices the repeated call, stops it, and switches strategy: a different tool, a question to the user, or a clean stop.",
+  "size": [
+    900,
+    480
+  ],
+  "actors": [
+    {
+      "id": "agent",
+      "type": "box",
+      "x": 30,
+      "y": 110,
+      "w": 190,
+      "h": 64,
+      "label": "Agent (LLM)",
+      "icon": "🤖",
+      "sub": "goal: find order 42",
+      "color": "blue"
+    },
+    {
+      "id": "tool",
+      "type": "box",
+      "x": 420,
+      "y": 110,
+      "w": 220,
+      "h": 64,
+      "label": "search_orders(id=42)",
+      "icon": "🔧",
+      "sub": "returns: error 500",
+      "color": "gray"
+    },
+    {
+      "id": "guard",
+      "type": "box",
+      "x": 220,
+      "y": 250,
+      "w": 230,
+      "h": 64,
+      "label": "Loop guard",
+      "icon": "🛡",
+      "sub": "same call 3 times? stop",
+      "color": "green",
+      "hidden": true
+    },
+    {
+      "id": "calls",
+      "type": "list",
+      "x": 680,
+      "y": 20,
+      "w": 200,
+      "title": "Tool calls",
+      "color": "gray",
+      "rowH": 28,
+      "items": [
+        {
+          "id": "c1",
+          "text": "1 search_orders(42)",
+          "tag": "500"
+        },
+        {
+          "id": "c2",
+          "text": "2 search_orders(42)",
+          "tag": "500"
+        },
+        {
+          "id": "c3",
+          "text": "3 search_orders(42)",
+          "tag": "500"
+        },
+        {
+          "id": "c4",
+          "text": "4 search_orders(42)",
+          "tag": "500"
+        },
+        {
+          "id": "c5",
+          "text": "5 search_orders(42)",
+          "tag": "500"
+        },
+        {
+          "id": "c6",
+          "text": "… 40 more",
+          "tag": ""
+        }
+      ],
+      "state": {
+        "order": []
+      }
+    },
+    {
+      "id": "budget",
+      "type": "bars",
+      "x": 30,
+      "y": 360,
+      "w": 600,
+      "rowH": 32,
+      "labelW": 150,
+      "valueW": 80,
+      "title": "Budget used",
+      "color": "amber",
+      "max": 100,
+      "format": "raw",
+      "items": [
+        {
+          "label": "Steps (max 15)",
+          "value": 0
+        },
+        {
+          "label": "Tokens (max 50K)",
+          "value": 0
+        }
+      ],
+      "state": {
+        "values": [
+          0,
+          0
+        ],
+        "valueText": [
+          "",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "outcome",
+      "type": "text",
+      "x": 680,
+      "y": 250,
+      "w": 200,
+      "size": 14,
+      "tone": "accent",
+      "text": ""
+    },
+    {
+      "id": "e-at",
+      "type": "edge",
+      "from": "agent",
+      "to": "tool",
+      "curve": -30
+    },
+    {
+      "id": "e-ta",
+      "type": "edge",
+      "from": "tool",
+      "to": "agent",
+      "curve": -30
+    },
+    {
+      "id": "e-ag",
+      "type": "edge",
+      "from": "agent",
+      "to": "guard",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "Call, fail, try again",
+      "text": "The [agent](#agent) calls [search_orders](#tool), which fails with an error. The model does what models often do: it decides to **try the same thing again**.",
+      "focus": [
+        "agent",
+        "tool",
+        "calls"
+      ],
+      "set": {
+        "calls": {
+          "order": [
+            "c1",
+            "c2"
+          ]
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-at",
+          "label": "call",
+          "color": "blue",
+          "dur": 600
+        },
+        {
+          "edge": "e-ta",
+          "label": "500",
+          "color": "red",
+          "dur": 600,
+          "delay": 650
+        },
+        {
+          "edge": "e-at",
+          "label": "call",
+          "color": "blue",
+          "dur": 600,
+          "delay": 1300
+        },
+        {
+          "edge": "e-ta",
+          "label": "500",
+          "color": "red",
+          "dur": 600,
+          "delay": 1950
+        }
+      ]
+    },
+    {
+      "title": "The loop eats the budget",
+      "text": "Nothing changes between attempts, so nothing improves. Without limits the loop runs until a timeout or a surprise invoice: dozens of identical calls, each one re-sending the whole conversation as tokens.",
+      "focus": [
+        "calls",
+        "budget"
+      ],
+      "set": {
+        "calls": {
+          "order": [
+            "c1",
+            "c2",
+            "c3",
+            "c4",
+            "c5",
+            "c6"
+          ],
+          "rows": {
+            "c6": {
+              "state": "drop"
+            }
+          }
+        },
+        "budget": {
+          "values": [
+            100,
+            92
+          ],
+          "valueText": [
+            "45 steps!",
+            "46K tokens"
+          ],
+          "states": [
+            "cut",
+            "cut"
+          ]
+        },
+        "tool": {
+          "color": "red"
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-at",
+          "shape": "dot",
+          "color": "blue",
+          "loop": true,
+          "every": 380,
+          "dur": 400,
+          "count": 10
+        },
+        {
+          "edge": "e-ta",
+          "shape": "dot",
+          "color": "red",
+          "loop": true,
+          "every": 380,
+          "dur": 400,
+          "delay": 200,
+          "count": 10
+        }
+      ]
+    },
+    {
+      "title": "Detect repeats outside the model",
+      "text": "A [loop guard](#guard) in normal code watches every call. The same tool with the **same arguments 3 times** in a row, or no progress for N steps, trips it. There are also hard caps on steps and tokens.",
+      "show": [
+        "guard",
+        "e-ag"
+      ],
+      "focus": [
+        "guard",
+        "calls"
+      ],
+      "set": {
+        "calls": {
+          "order": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "rows": {
+            "c3": {
+              "state": "warn",
+              "tag": "repeat ×3"
+            }
+          }
+        },
+        "budget": {
+          "values": [
+            20,
+            14
+          ],
+          "valueText": [
+            "3 of 15",
+            "7K"
+          ],
+          "states": [
+            "keep",
+            "keep"
+          ]
+        },
+        "tool": {
+          "color": "gray"
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-ag",
+          "label": "call #3",
+          "color": "amber",
+          "dur": 800
+        }
+      ],
+      "after": {
+        "set": {
+          "guard": {
+            "badge": "tripped",
+            "badgeTone": "amber"
+          }
+        }
+      }
+    },
+    {
+      "title": "Change course, or stop cleanly",
+      "text": "When the guard trips, the agent is told what happened and must **change strategy**: try a different tool, ask the user for missing details, or hand over to a person with a clear message. Retrying the identical call is no longer allowed.",
+      "focus": [
+        "outcome",
+        "agent"
+      ],
+      "set": {
+        "outcome": {
+          "text": "→ “The order system is not responding. I've opened ticket #881 and will email you when it's back.”"
+        },
+        "agent": {
+          "sub": "new plan: escalate"
+        }
+      }
+    },
+    {
+      "title": "Test it",
+      "text": "Add loop cases to your agent eval suite: a tool that always errors, a tool that returns the same page forever. Check the agent stops within the step budget and tells the user something useful.",
+      "focus": [
+        "budget"
+      ]
+    }
+  ],
+  "id": "agent-loop"
+}

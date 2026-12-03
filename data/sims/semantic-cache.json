@@ -1,1 +1,472 @@
-{"title":"Semantic cache, animated: hits, misses and wrong hits","description":"Each question is embedded and compared with cached questions from the same tenant. Above a similarity threshold the stored answer is reused instantly; below it the LLM answers and the result is cached. Too low a threshold serves the wrong answer.","notes":["semantic-cache-hit-rate-tracking","llm-caching-prompt-vs-semantic","reduce-llm-cost-70-percent"],"categories":["ai-ml/cost-and-latency"],"size":[900,500],"actors":[{"id":"users","type":"box","x":20,"y":40,"w":140,"h":56,"label":"Users","icon":"🧑","color":"pink"},{"id":"embed","type":"box","x":210,"y":40,"w":150,"h":56,"label":"Embed + look up","sub":"same tenant only","color":"blue"},{"id":"cache","type":"store","x":410,"y":26,"w":170,"h":84,"label":"Semantic cache","sub":"question → answer","color":"violet"},{"id":"llm","type":"box","x":410,"y":160,"w":170,"h":56,"label":"LLM","icon":"🤖","sub":"≈ 2 s, costs money","color":"amber"},{"id":"back","type":"box","x":210,"y":160,"w":150,"h":56,"label":"Answer","color":"green"},{"id":"stats","type":"bars","x":620,"y":26,"w":260,"rowH":32,"labelW":70,"valueW":64,"title":"Live counters","color":"green","max":12,"format":"raw","items":[{"label":"hits","value":0},{"label":"misses","value":0}],"state":{"values":[0,0]}},{"id":"log","type":"list","x":20,"y":250,"w":560,"title":"Incoming questions (compared with: “How do I reset my password?”)","color":"violet","rowH":30,"items":[{"id":"l1","text":"How can I reset my password?","tag":"0.97"},{"id":"l2","text":"I forgot my password, how do I change it?","tag":"0.93"},{"id":"l3","text":"Reset password steps","tag":"0.91"},{"id":"l4","text":"How do I reset my 2FA device?","tag":"0.88"},{"id":"l5","text":"How do I reset my router?","tag":"0.82"},{"id":"l6","text":"What is your refund policy?","tag":"0.41"}],"state":{"order":[]}},{"id":"readout","type":"text","x":620,"y":130,"w":260,"size":13.5,"tone":"accent","text":""},{"id":"note","type":"text","x":620,"y":250,"w":260,"size":12.5,"tone":"muted","text":""},{"id":"e-ue","type":"edge","from":"users","to":"embed"},{"id":"e-ec","type":"edge","from":"embed","to":"cache"},{"id":"e-cl","type":"edge","from":"cache","to":"llm","label":"miss"},{"id":"e-lb","type":"edge","from":"llm","to":"back"},{"id":"e-cb","type":"edge","from":"cache","to":"back","label":"hit","curve":30},{"id":"illus","type":"text","x":20,"y":490,"size":11,"tone":"muted","text":"Similarity scores and timings are illustrative."}],"steps":[{"title":"A miss: ask the LLM, then remember","text":"*How do I reset my password?* is embedded and compared with past questions in the [cache](#cache). Nothing close enough, so it is a **miss**: the [LLM](#llm) answers (slow, paid), and the question and answer are stored.","focus":["users","embed","cache","llm"],"flow":[{"edge":"e-ue","label":"question","color":"pink","dur":700},{"edge":"e-ec","label":"vector","color":"blue","dur":600,"delay":750},{"edge":"e-cl","label":"miss","color":"amber","dur":700,"delay":1400},{"edge":"e-lb","label":"answer","color":"green","dur":700,"delay":2300}],"after":{"set":{"cache":{"badge":"1 entry","badgeTone":"green"}}}},{"title":"A hit: reuse the answer instantly","text":"*How can I reset my password?* is worded differently but means the same. Its vector is 0.97 similar to the cached one, above the **0.90 threshold**, so the stored answer comes straight back: milliseconds, no LLM cost.","focus":["cache","back"],"set":{"log":{"order":["l1"],"rows":{"l1":{"state":"ok","tag":"0.97 hit"}}}},"flow":[{"edge":"e-ue","label":"question","color":"pink","dur":600},{"edge":"e-ec","label":"0.97","color":"blue","dur":500,"delay":650},{"edge":"e-cb","label":"hit","color":"green","dur":600,"delay":1200}]},{"title":"Live traffic: watch the hit rate","text":"Real traffic is a mix. Count **hits** and **misses** separately (and also stale and blocked hits) so you know what the cache really saves. Here, roughly 3 in 5 questions are repeats.","focus":["stats","cache"],"set":{"readout":{"text":"Hit rate = hits ÷ all lookups"}},"flow":[{"edge":"e-ue","shape":"dot","color":"pink","loop":true,"every":650,"dur":500,"count":8},{"edge":"e-ec","loop":true,"every":650,"dur":500,"delay":550,"count":8,"shape":"dot","pattern":[{"color":"green","tally":{"actor":"stats","bars":true,"index":0}},{"color":"amber","tally":{"actor":"stats","bars":true,"index":1}},{"color":"green","tally":{"actor":"stats","bars":true,"index":0}},{"color":"green","tally":{"actor":"stats","bars":true,"index":0}},{"color":"amber","tally":{"actor":"stats","bars":true,"index":1}}]}]},{"title":"The danger: a wrong hit","text":"Similar is not the same. *How do I reset my 2FA device?* scores 0.88 against the password question. With a threshold of 0.85 it would get the **password answer**: confidently wrong. The threshold is a trade-off between savings and correctness.","focus":["log"],"set":{"log":{"order":["l1","l2","l3","l4","l5","l6"],"rows":{"l1":{"state":"ok","tag":"0.97 hit"},"l2":{"state":"ok","tag":"0.93 hit"},"l3":{"state":"ok","tag":"0.91 hit"},"l4":{"state":"drop","tag":"0.88 WRONG if ≤ 0.88"},"l5":{"state":"dim","tag":"0.82 miss"},"l6":{"state":"dim","tag":"0.41 miss"}}}}},{"title":"Rules that keep it safe","text":"Look up only inside the **same tenant**, re-check permissions before reusing an answer, expire entries when the source documents change, and never cache answers built on one user's private data. Press **Try it yourself** to move the threshold.","focus":["note"],"set":{"note":{"text":"Tune the threshold on labelled pairs of questions: same intent vs different intent."}}}],"playground":{"kind":"semcache","step":4,"title":"Try it yourself: set the threshold","text":"Drag the threshold and watch which questions get the cached password answer. Red rows are wrong hits.","list":"log","bars":"stats","readout":"readout","threshold":0.9,"items":[{"row":"l1","sim":0.97,"same":true},{"row":"l2","sim":0.93,"same":true},{"row":"l3","sim":0.91,"same":true},{"row":"l4","sim":0.88,"same":false},{"row":"l5","sim":0.82,"same":false},{"row":"l6","sim":0.41,"same":false}]},"id":"semantic-cache"}
+{
+  "title": "Semantic cache, animated: hits, misses and wrong hits",
+  "description": "Each question is embedded and compared with cached questions from the same tenant. Above a similarity threshold the stored answer is reused instantly; below it the LLM answers and the result is cached. Too low a threshold serves the wrong answer.",
+  "categories": [
+    "ai-ml/cost-and-latency"
+  ],
+  "size": [
+    900,
+    500
+  ],
+  "actors": [
+    {
+      "id": "users",
+      "type": "box",
+      "x": 20,
+      "y": 40,
+      "w": 140,
+      "h": 56,
+      "label": "Users",
+      "icon": "🧑",
+      "color": "pink"
+    },
+    {
+      "id": "embed",
+      "type": "box",
+      "x": 210,
+      "y": 40,
+      "w": 150,
+      "h": 56,
+      "label": "Embed + look up",
+      "sub": "same tenant only",
+      "color": "blue"
+    },
+    {
+      "id": "cache",
+      "type": "store",
+      "x": 410,
+      "y": 26,
+      "w": 170,
+      "h": 84,
+      "label": "Semantic cache",
+      "sub": "question → answer",
+      "color": "violet"
+    },
+    {
+      "id": "llm",
+      "type": "box",
+      "x": 410,
+      "y": 160,
+      "w": 170,
+      "h": 56,
+      "label": "LLM",
+      "icon": "🤖",
+      "sub": "≈ 2 s, costs money",
+      "color": "amber"
+    },
+    {
+      "id": "back",
+      "type": "box",
+      "x": 210,
+      "y": 160,
+      "w": 150,
+      "h": 56,
+      "label": "Answer",
+      "color": "green"
+    },
+    {
+      "id": "stats",
+      "type": "bars",
+      "x": 620,
+      "y": 26,
+      "w": 260,
+      "rowH": 32,
+      "labelW": 70,
+      "valueW": 64,
+      "title": "Live counters",
+      "color": "green",
+      "max": 12,
+      "format": "raw",
+      "items": [
+        {
+          "label": "hits",
+          "value": 0
+        },
+        {
+          "label": "misses",
+          "value": 0
+        }
+      ],
+      "state": {
+        "values": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "log",
+      "type": "list",
+      "x": 20,
+      "y": 250,
+      "w": 560,
+      "title": "Incoming questions (compared with: “How do I reset my password?”)",
+      "color": "violet",
+      "rowH": 30,
+      "items": [
+        {
+          "id": "l1",
+          "text": "How can I reset my password?",
+          "tag": "0.97"
+        },
+        {
+          "id": "l2",
+          "text": "I forgot my password, how do I change it?",
+          "tag": "0.93"
+        },
+        {
+          "id": "l3",
+          "text": "Reset password steps",
+          "tag": "0.91"
+        },
+        {
+          "id": "l4",
+          "text": "How do I reset my 2FA device?",
+          "tag": "0.88"
+        },
+        {
+          "id": "l5",
+          "text": "How do I reset my router?",
+          "tag": "0.82"
+        },
+        {
+          "id": "l6",
+          "text": "What is your refund policy?",
+          "tag": "0.41"
+        }
+      ],
+      "state": {
+        "order": []
+      }
+    },
+    {
+      "id": "readout",
+      "type": "text",
+      "x": 620,
+      "y": 130,
+      "w": 260,
+      "size": 13.5,
+      "tone": "accent",
+      "text": ""
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "x": 620,
+      "y": 250,
+      "w": 260,
+      "size": 12.5,
+      "tone": "muted",
+      "text": ""
+    },
+    {
+      "id": "e-ue",
+      "type": "edge",
+      "from": "users",
+      "to": "embed"
+    },
+    {
+      "id": "e-ec",
+      "type": "edge",
+      "from": "embed",
+      "to": "cache"
+    },
+    {
+      "id": "e-cl",
+      "type": "edge",
+      "from": "cache",
+      "to": "llm",
+      "label": "miss"
+    },
+    {
+      "id": "e-lb",
+      "type": "edge",
+      "from": "llm",
+      "to": "back"
+    },
+    {
+      "id": "e-cb",
+      "type": "edge",
+      "from": "cache",
+      "to": "back",
+      "label": "hit",
+      "curve": 30
+    },
+    {
+      "id": "illus",
+      "type": "text",
+      "x": 20,
+      "y": 490,
+      "size": 11,
+      "tone": "muted",
+      "text": "Similarity scores and timings are illustrative."
+    }
+  ],
+  "steps": [
+    {
+      "title": "A miss: ask the LLM, then remember",
+      "text": "*How do I reset my password?* is embedded and compared with past questions in the [cache](#cache). Nothing close enough, so it is a **miss**: the [LLM](#llm) answers (slow, paid), and the question and answer are stored.",
+      "focus": [
+        "users",
+        "embed",
+        "cache",
+        "llm"
+      ],
+      "flow": [
+        {
+          "edge": "e-ue",
+          "label": "question",
+          "color": "pink",
+          "dur": 700
+        },
+        {
+          "edge": "e-ec",
+          "label": "vector",
+          "color": "blue",
+          "dur": 600,
+          "delay": 750
+        },
+        {
+          "edge": "e-cl",
+          "label": "miss",
+          "color": "amber",
+          "dur": 700,
+          "delay": 1400
+        },
+        {
+          "edge": "e-lb",
+          "label": "answer",
+          "color": "green",
+          "dur": 700,
+          "delay": 2300
+        }
+      ],
+      "after": {
+        "set": {
+          "cache": {
+            "badge": "1 entry",
+            "badgeTone": "green"
+          }
+        }
+      }
+    },
+    {
+      "title": "A hit: reuse the answer instantly",
+      "text": "*How can I reset my password?* is worded differently but means the same. Its vector is 0.97 similar to the cached one, above the **0.90 threshold**, so the stored answer comes straight back: milliseconds, no LLM cost.",
+      "focus": [
+        "cache",
+        "back"
+      ],
+      "set": {
+        "log": {
+          "order": [
+            "l1"
+          ],
+          "rows": {
+            "l1": {
+              "state": "ok",
+              "tag": "0.97 hit"
+            }
+          }
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-ue",
+          "label": "question",
+          "color": "pink",
+          "dur": 600
+        },
+        {
+          "edge": "e-ec",
+          "label": "0.97",
+          "color": "blue",
+          "dur": 500,
+          "delay": 650
+        },
+        {
+          "edge": "e-cb",
+          "label": "hit",
+          "color": "green",
+          "dur": 600,
+          "delay": 1200
+        }
+      ]
+    },
+    {
+      "title": "Live traffic: watch the hit rate",
+      "text": "Real traffic is a mix. Count **hits** and **misses** separately (and also stale and blocked hits) so you know what the cache really saves. Here, roughly 3 in 5 questions are repeats.",
+      "focus": [
+        "stats",
+        "cache"
+      ],
+      "set": {
+        "readout": {
+          "text": "Hit rate = hits ÷ all lookups"
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-ue",
+          "shape": "dot",
+          "color": "pink",
+          "loop": true,
+          "every": 650,
+          "dur": 500,
+          "count": 8
+        },
+        {
+          "edge": "e-ec",
+          "loop": true,
+          "every": 650,
+          "dur": 500,
+          "delay": 550,
+          "count": 8,
+          "shape": "dot",
+          "pattern": [
+            {
+              "color": "green",
+              "tally": {
+                "actor": "stats",
+                "bars": true,
+                "index": 0
+              }
+            },
+            {
+              "color": "amber",
+              "tally": {
+                "actor": "stats",
+                "bars": true,
+                "index": 1
+              }
+            },
+            {
+              "color": "green",
+              "tally": {
+                "actor": "stats",
+                "bars": true,
+                "index": 0
+              }
+            },
+            {
+              "color": "green",
+              "tally": {
+                "actor": "stats",
+                "bars": true,
+                "index": 0
+              }
+            },
+            {
+              "color": "amber",
+              "tally": {
+                "actor": "stats",
+                "bars": true,
+                "index": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The danger: a wrong hit",
+      "text": "Similar is not the same. *How do I reset my 2FA device?* scores 0.88 against the password question. With a threshold of 0.85 it would get the **password answer**: confidently wrong. The threshold is a trade-off between savings and correctness.",
+      "focus": [
+        "log"
+      ],
+      "set": {
+        "log": {
+          "order": [
+            "l1",
+            "l2",
+            "l3",
+            "l4",
+            "l5",
+            "l6"
+          ],
+          "rows": {
+            "l1": {
+              "state": "ok",
+              "tag": "0.97 hit"
+            },
+            "l2": {
+              "state": "ok",
+              "tag": "0.93 hit"
+            },
+            "l3": {
+              "state": "ok",
+              "tag": "0.91 hit"
+            },
+            "l4": {
+              "state": "drop",
+              "tag": "0.88 WRONG if ≤ 0.88"
+            },
+            "l5": {
+              "state": "dim",
+              "tag": "0.82 miss"
+            },
+            "l6": {
+              "state": "dim",
+              "tag": "0.41 miss"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Rules that keep it safe",
+      "text": "Look up only inside the **same tenant**, re-check permissions before reusing an answer, expire entries when the source documents change, and never cache answers built on one user's private data. Press **Try it yourself** to move the threshold.",
+      "focus": [
+        "note"
+      ],
+      "set": {
+        "note": {
+          "text": "Tune the threshold on labelled pairs of questions: same intent vs different intent."
+        }
+      }
+    }
+  ],
+  "playground": {
+    "kind": "semcache",
+    "step": 4,
+    "title": "Try it yourself: set the threshold",
+    "text": "Drag the threshold and watch which questions get the cached password answer. Red rows are wrong hits.",
+    "list": "log",
+    "bars": "stats",
+    "readout": "readout",
+    "threshold": 0.9,
+    "items": [
+      {
+        "row": "l1",
+        "sim": 0.97,
+        "same": true
+      },
+      {
+        "row": "l2",
+        "sim": 0.93,
+        "same": true
+      },
+      {
+        "row": "l3",
+        "sim": 0.91,
+        "same": true
+      },
+      {
+        "row": "l4",
+        "sim": 0.88,
+        "same": false
+      },
+      {
+        "row": "l5",
+        "sim": 0.82,
+        "same": false
+      },
+      {
+        "row": "l6",
+        "sim": 0.41,
+        "same": false
+      }
+    ]
+  },
+  "id": "semantic-cache"
+}

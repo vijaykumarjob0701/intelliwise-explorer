@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Explorer | The Intelliwise</title>
-  <meta name="description" content="AI, ML and system design explained as short guided paths with animated simulations. Free, no sign-up. By Vijay Kumar.">
+  <meta name="description" content="Animated walk-throughs of the ideas that come up most often in AI systems: search, RAG, indexes and agents. Free, no sign-up. By Vijay Kumar.">
   <link rel="canonical" href="https://explorer.theintelliwise.com/">
   <!-- Google Analytics 4: same property as blogs.theintelliwise.com. Hash routes are sent as page views. -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-57ZMP2XQLQ"></script>
@@ -56,18 +56,9 @@
 </header>
 
   <header class="topbar" id="topbar" hidden>
-    <span class="app-label">Explorer</span>
-    <nav class="nav" id="nav">
-      <a href="#/" data-nav="home">Home</a>
-      <a href="#/explore" data-nav="explore">Explore</a>
-      <a href="#/sims" data-nav="sims">Simulations</a>
-      <a href="#/practice" data-nav="practice">Practice</a>
-      <a href="#/mock" data-nav="mock">Timed</a>
-      <a href="#/handbook" data-nav="handbook">Handbook</a>
-    </nav>
+    <a class="app-label" href="#/">Explorer</a>
     <div class="topbar-actions">
-      <span class="sync" id="sync" title="Sync status"></span>
-      <button class="icon-btn" data-action="open-search" title="Search (/)" aria-label="Search">
+      <button class="icon-btn" data-action="open-search" title="Filter (/)" aria-label="Filter walk-throughs">
         <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
       <a class="icon-btn" href="#/settings" title="Settings" aria-label="Settings">
@@ -77,23 +68,6 @@
   </header>
 
   <main id="view" class="view"></main>
-
-  <nav class="tabbar" id="tabbar" hidden>
-    <a href="#/" data-nav="home"><span>🏠</span>Home</a>
-    <a href="#/explore" data-nav="explore"><span>🧭</span>Explore</a>
-    <a href="#/sims" data-nav="sims"><span>🎬</span>Sims</a>
-    <a href="#/practice" data-nav="practice"><span>🃏</span>Practice</a>
-    <a href="#/mock" data-nav="mock"><span>⏱</span>Timed</a>
-    <a href="#/handbook" data-nav="handbook"><span>📘</span>Handbook</a>
-  </nav>
-
-  <div class="search-overlay" id="search" hidden>
-    <div class="search-box">
-      <input id="search-input" type="search" placeholder="Search questions and the handbook…" autocomplete="off">
-      <div id="search-results" class="search-results"></div>
-      <p class="hint">Enter opens the first result · Esc closes</p>
-    </div>
-  </div>
 
   <div class="toast" id="toast" hidden></div>
   <script type="module" src="/static/js/app.js"></script>

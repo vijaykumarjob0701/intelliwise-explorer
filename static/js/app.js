@@ -2,7 +2,6 @@ import * as api from "./api.js";
 import * as srs from "./srs.js";
 import * as vis from "./visuals.js";
 import { mountSim } from "./sim.js";
-import { createHandbook } from "./handbook.js";
 
 // ---------------------------------------------------------------- state
 
@@ -45,10 +44,10 @@ async function loadAll() {
   const [content, progress] = await Promise.all([api.get("/api/content"), api.get(`/api/progress?tz_offset=${tzOffset()}`)]);
   S.content = content;
   S.progress = progress;
-  S.notesById = Object.fromEntries(content.notes.map((n) => [n.id, n]));
-  S.vocabById = Object.fromEntries(content.vocab.map((v) => [v.id, v]));
-  S.areaById = Object.fromEntries(content.areas.map((a) => [a.area, a]));
-  S.catByKey = Object.fromEntries(content.categories.map((c) => [`${c.area}/${c.category}`, c]));
+  S.notesById = Object.fromEntries((content.notes || []).map((n) => [n.id, n]));
+  S.vocabById = Object.fromEntries((content.vocab || []).map((v) => [v.id, v]));
+  S.areaById = Object.fromEntries((content.areas || []).map((a) => [a.area, a]));
+  S.catByKey = Object.fromEntries((content.categories || []).map((c) => [`${c.area}/${c.category}`, c]));
   S.detail.clear();
   applyPending();
 }
@@ -335,24 +334,10 @@ function shuffleWeighted(ids, weight) {
 // ---------------------------------------------------------------- router
 
 const routes = [
-  [/^\/?$/, renderHome],
-  [/^\/explore\/?$/, renderExplore],
-  [/^\/explore\/([^/]+)\/?$/, renderArea],
-  [/^\/explore\/([^/]+)\/([^/]+)\/?$/, renderCategory],
-  [/^\/note\/([^/?]+)/, renderNote],
-  [/^\/vocab\/?$/, renderVocabList],
-  [/^\/vocab\/([^/?]+)/, renderVocab],
-  [/^\/lessons\/?$/, renderLessons],
-  [/^\/lesson\/([^/]+)\/([^/?]+)/, renderLesson],
-  [/^\/practice\/?$/, renderPracticeHome],
-  [/^\/practice\/(.+)$/, startPractice],
-  [/^\/mock\/?$/, renderMockHome],
+  [/^\/?$/, renderSims],
   [/^\/sims\/?$/, renderSims],
   [/^\/sim\/([^/?]+)/, renderSimPage],
   [/^\/settings\/?$/, renderSettings],
-  [/^\/tag\/([^/?]+)/, renderTag],
-  [/^\/doc\/(.+\.md)/, renderDoc],
-  [/^\/missing/, renderMissing],
 ];
 
 async function route() {
@@ -380,7 +365,16 @@ async function route() {
       return;
     }
   }
-  renderMissing();
+  renderGone();
+}
+
+function renderGone() {
+  view.className = "view narrow";
+  view.innerHTML = `<div class="card empty">
+    <h1 class="page-title">This page is no longer here</h1>
+    <p>Explorer is now a short set of animated walk-throughs. Notes, the handbook and practice rounds have been removed.</p>
+    <p><a href="#/">See the walk-throughs</a></p>
+  </div>`;
 }
 addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
 
@@ -389,7 +383,7 @@ addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
 function showLogin() {
   S.content = null;
   $("#topbar").hidden = true;
-  $("#tabbar").hidden = true;
+  $("#tabbar") && ($("#tabbar").hidden = true);
   view.innerHTML = `
     <div class="login">
       <form class="card" id="login-form">
@@ -905,94 +899,88 @@ async function renderDoc(path) {
 
 // ---------------------------------------------------------------- simulations gallery
 
-// Every simulation in one place, in study order (area, topic, question).
 function simList() {
-  const sims = Object.entries(S.content.sims || {}).map(([id, m]) => {
-    const notes = (m.notes || []).map((nid) => S.notesById[nid]).filter(Boolean);
-    const first = notes[0];
-    const [cArea, cCat] = (m.categories?.[0] || "").split("/");
-    const area = first?.area || cArea || m.area;
-    const cat = first?.category || cCat || "";
-    return { id, ...m, notes, area, cat };
-  });
-  const aOrd = (a) => S.areaById[a]?.order ?? 99;
-  const cOrd = (s) => S.content.categories.find((c) => c.area === s.area && c.category === s.cat)?.order ?? 99;
-  return sims.sort((a, b) => aOrd(a.area) - aOrd(b.area) || cOrd(a) - cOrd(b) || (a.notes[0]?.order ?? 999) - (b.notes[0]?.order ?? 999) || a.title.localeCompare(b.title));
+  const themes = [...(S.content.themes || [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+  const byTheme = {};
+  for (const [id, m] of Object.entries(S.content.sims || {})) {
+    (byTheme[m.theme] ||= []).push({ id, ...m });
+  }
+  for (const arr of Object.values(byTheme)) arr.sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.title.localeCompare(b.title));
+  const flat = themes.flatMap((t) => byTheme[t.id] || []);
+  return { themes, byTheme, flat };
 }
 
 function simCard(s) {
-  const qs = s.notes.slice(0, 3).map((n) => `<li>Q${n.order}. ${esc(n.title)}</li>`).join("");
-  const more = s.notes.length > 3 ? `<li class="muted">+ ${s.notes.length - 3} more</li>` : "";
-  const hay = `${s.title} ${s.description || ""} ${s.notes.map((n) => n.title).join(" ")}`.toLowerCase();
-  return `<a class="card sim-card" href="#/sim/${esc(s.id)}" style="--ic:${vis.hueOf(s.area, s.cat)}" data-q="${esc(hay)}">
-    <div class="sim-card-top">${vis.icon(s.area, s.cat, 30)}<span class="small muted">${esc(s.cat ? catTitle(s.area, s.cat) : areaTitle(s.area))}</span></div>
+  return `<a class="card sim-card" href="#/sim/${esc(s.id)}" style="--ic:${vis.hueOf(s.theme || s.id)}">
+    <div class="sim-card-top"><span class="sim-ico">${vis.icon(s.theme || "ai-ml", s.id, 22)}</span></div>
     <h3>${esc(s.title)}</h3>
     <p class="small muted">${esc(s.description || "")}</p>
-    ${qs ? `<ul class="sim-card-qs small">${qs}${more}</ul>` : ""}
-    <div class="sim-card-foot small"><span class="pill vis-pill sim">▶ ${s.steps} steps</span>${s.playground ? `<span class="pill">🎛 Try it yourself</span>` : ""}${!s.notes.length && s.categories?.length ? `<span class="pill">Topic overview</span>` : ""}</div>
+    <div class="sim-card-foot small"><span class="pill vis-pill sim">▶ ${s.steps} steps</span>${s.playground ? `<span class="pill">Try it yourself</span>` : ""}</div>
   </a>`;
 }
 
 function renderSims(_m, query) {
-  const all = simList();
-  const areas = [...new Set(all.map((s) => s.area))];
-  let area = query?.get("area") || "all";
-  const filterText = (q) => {
-    let n = 0;
-    $$(".sim-card").forEach((c) => { const ok = !q || c.dataset.q.includes(q); c.hidden = !ok; n += ok; });
-    $$(".sim-group").forEach((g) => { g.hidden = !g.querySelector(".sim-card:not([hidden])"); });
-    $("#sim-count").textContent = `${n} simulation${n === 1 ? "" : "s"}`;
-  };
-  const draw = () => {
-    const shown = all.filter((s) => area === "all" || s.area === area);
-    const groups = [...new Set(shown.map((s) => `${s.area}/${s.cat}`))];
-    $("#sim-groups").innerHTML = groups.map((g) => {
-      const [a, c] = g.split("/");
-      const items = shown.filter((s) => `${s.area}/${s.cat}` === g);
-      return `<section class="sim-group"><h3 class="group-title"><a href="#/explore/${a}${c ? "/" + c : ""}">${esc(areaTitle(a))}${c ? " › " + esc(catTitle(a, c)) : ""}</a> <span class="muted small">${items.length}</span></h3>
-        <div class="sim-grid">${items.map(simCard).join("")}</div></section>`;
-    }).join("") || `<div class="card empty">No simulations yet.</div>`;
-    filterText(($("#sim-q")?.value || "").trim().toLowerCase());
-    $$("[data-area]").forEach((b) => b.classList.toggle("on", b.dataset.area === area));
-  };
+  const { themes, byTheme, flat } = simList();
+  let theme = query?.get("theme") || "";
+  view.className = "view";
   view.innerHTML = `
-    <h1 class="page-title">Simulations</h1>
-    <p class="muted">Each one animates how a concept works, step by step. Press ▶ Play, or use ← and →. The ones marked 🎛 let you change the inputs and watch what happens.</p>
-    <div class="row filters">
-      <div class="seg"><button data-area="all">All</button>${areas.map((a) => `<button data-area="${esc(a)}">${esc(areaTitle(a).replace(/ interview prep$/i, ""))}</button>`).join("")}</div>
-      <input id="sim-q" class="sim-q" type="search" placeholder="Filter simulations…" aria-label="Filter simulations">
+    <h1 class="page-title">Walk-throughs</h1>
+    <p class="lede">Short, animated explanations of the ideas that come up most often: how models write, vectors and indexes, keyword and hybrid search, RAG, and agents. Press Play, or use the arrow keys. The ones marked <strong>Try it yourself</strong> let you change the inputs.</p>
+    <div class="row filters" style="margin:16px 0 8px">
+      <div class="seg" id="sim-areas"><button type="button" data-theme="">All</button>${themes.map((t) => `<button type="button" data-theme="${esc(t.id)}">${esc(t.title)}</button>`).join("")}</div>
+      <input id="sim-q" class="sim-q" type="search" placeholder="Filter by name…" aria-label="Filter walk-throughs">
       <span class="spacer"></span><span class="muted small" id="sim-count"></span>
     </div>
     <div id="sim-groups"></div>`;
-  view.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-area]");
+
+  const qEl = $("#sim-q");
+  const paint = () => {
+    const q = (qEl.value || "").toLowerCase().trim();
+    $$("#sim-areas button").forEach((b) => b.classList.toggle("on", (b.dataset.theme || "") === theme));
+    const blocks = [];
+    let n = 0;
+    for (const t of themes) {
+      if (theme && t.id !== theme) continue;
+      const items = (byTheme[t.id] || []).filter((s) => !q || `${s.title} ${s.description || ""} ${s.id}`.toLowerCase().includes(q));
+      if (!items.length) continue;
+      n += items.length;
+      blocks.push(`<section class="sim-group" style="margin-top:28px">
+        <h2 class="section-title">${esc(t.title)} <span class="muted small">${items.length}</span></h2>
+        <div class="grid cols-3">${items.map(simCard).join("")}</div>
+      </section>`);
+    }
+    $("#sim-groups").innerHTML = blocks.join("") || `<div class="card empty">No walk-through matches.</div>`;
+    $("#sim-count").textContent = `${n} walk-through${n === 1 ? "" : "s"}`;
+  };
+  $("#sim-areas").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme]");
     if (!b) return;
-    area = b.dataset.area;
-    history.replaceState(null, "", area === "all" ? "#/sims" : `#/sims?area=${encodeURIComponent(area)}`);
-    draw();
+    theme = b.dataset.theme || "";
+    history.replaceState(null, "", theme ? `#/sims?theme=${encodeURIComponent(theme)}` : "#/");
+    paint();
   });
-  $("#sim-q").addEventListener("input", (e) => filterText(e.target.value.trim().toLowerCase()));
-  draw();
+  qEl.addEventListener("input", paint);
+  paint();
 }
 
 function renderSimPage(id) {
-  const all = simList();
-  const i = all.findIndex((s) => s.id === id);
-  const s = all[i];
-  if (!s) { view.innerHTML = `<div class="card empty">This simulation does not exist. <a href="#/sims">See all simulations</a>.</div>`; return; }
-  const prev = all[i - 1], next = all[i + 1];
+  const { themes, flat } = simList();
+  const i = flat.findIndex((s) => s.id === id);
+  const s = flat[i];
+  if (!s) { view.innerHTML = `<div class="card empty">This walk-through is not in the set. <a href="#/">See the list</a>.</div>`; return; }
+  const prev = flat[i - 1], next = flat[i + 1];
+  const theme = themes.find((t) => t.id === s.theme);
+  view.className = "view";
   view.innerHTML = `
-    <div class="crumbs"><a href="#/sims">Simulations</a>›${s.area ? `<a href="#/sims?area=${esc(s.area)}">${esc(areaTitle(s.area))}</a>›` : ""}</div>
-    <h1 class="page-title with-ic">${vis.icon(s.area, s.cat, 40)} ${esc(s.title)}</h1>
-    <p class="muted">${esc(s.description || "")}</p>
-    <figure class="card stage sim-page-stage" style="--ic:${vis.hueOf(s.area, s.cat)}">
-      <div class="stage-canvas sim-canvas"><div class="empty small">Loading the simulation…</div></div>
+    <div class="crumbs"><a href="#/">Walk-throughs</a>${theme ? ` › <a href="#/sims?theme=${esc(theme.id)}">${esc(theme.title)}</a>` : ""}</div>
+    <h1 class="page-title with-ic">${vis.icon(s.theme || "ai-ml", s.id, 40)} ${esc(s.title)}</h1>
+    <p class="lede">${esc(s.description || "")}</p>
+    <figure class="card stage sim-page-stage" style="--ic:${vis.hueOf(s.theme || s.id)}">
+      <div class="stage-canvas sim-canvas"><div class="empty small">Loading the walk-through…</div></div>
     </figure>
-    ${s.notes.length ? `<h3 class="group-title">Questions it explains</h3><div class="list">${s.notes.map((n) => questionRow(n, undefined, true)).join("")}</div>` : ""}
-    ${s.categories?.length ? `<h3 class="group-title">Topic</h3><div class="row">${s.categories.map((k) => { const [a, c] = k.split("/"); return `<a class="btn" href="#/explore/${a}/${c}">${esc(catTitle(a, c))} →</a>`; }).join("")}</div>` : ""}
     <div class="row sim-page-nav">
       ${prev ? `<a class="btn ghost" href="#/sim/${esc(prev.id)}">← ${esc(prev.title)}</a>` : ""}<span class="spacer"></span>
-      ${next ? `<a class="btn primary" href="#/sim/${esc(next.id)}">${esc(next.title)} →</a>` : `<a class="btn" href="#/sims">All simulations</a>`}
+      ${next ? `<a class="btn primary" href="#/sim/${esc(next.id)}">${esc(next.title)} →</a>` : `<a class="btn" href="#/">All walk-throughs</a>`}
     </div>`;
   mountSimInto($(".sim-canvas", view), id).then((p) => p && $(".sim", view)?.focus({ preventScroll: true }));
 }
@@ -1198,7 +1186,7 @@ async function renderNote(id, query) {
   });
 
   const onKey = (e) => {
-    if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey || !searchEl.hidden || $("#shortcuts") || $("#lightbox")) return;
+    if (e.target.matches("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey || (searchEl && !searchEl.hidden) || $("#shortcuts") || $("#lightbox")) return;
     const k = e.key.toLowerCase();
     if (e.key === "ArrowRight") { e.preventDefault(); $("[data-next]")?.click(); }
     else if (e.key === "ArrowLeft" && prev) { e.preventDefault(); location.hash = `#/note/${prev.id}`; }
@@ -1709,28 +1697,25 @@ async function finishMock() {
 
 function renderSettings() {
   view.className = "view narrow";
-  const st = settings();
   const theme = store.get("theme", "system");
   view.innerHTML = `
+    <div class="crumbs"><a href="#/">Walk-throughs</a> › Settings</div>
     <h1 class="page-title">Settings</h1>
     <div class="card grid" style="margin-top:16px">
       <label class="field">Theme
         <div class="seg">${["system", "light", "dark"].map((t) => `<button type="button" data-theme="${t}" class="${t === theme ? "on" : ""}">${t}</button>`).join("")}</div></label>
-      <label class="field">New questions per practice session <span class="muted">How many never-seen cards to mix in with due ones.</span>
-        <input type="number" id="new-per-day" min="0" max="200" value="${st.new_per_day ?? 10}"></label>
     </div>
     <div class="card grid" style="margin-top:16px">
-      <h2 style="margin:0;font-size:18px">Notes and data</h2>
-      <p class="muted small" style="margin:0">${S.content.notes.length} questions. Your progress is saved only in this browser. Nothing is sent to a server.</p>
+      <h2 style="margin:0;font-size:18px">This browser</h2>
+      <p class="muted small" style="margin:0">Theme choice stays on this device. Nothing is sent to a server.</p>
       <div class="row">
-        <button class="btn" data-action="export">⬇️ Export my progress</button>
-        <button class="btn" data-action="wipe">Clear my progress</button>
+        <button class="btn" data-action="export">⬇️ Export local data</button>
+        <button class="btn" data-action="wipe">Clear local data</button>
       </div>
-      <div class="small muted" id="reload-status"></div>
     </div>
     <div class="card" style="margin-top:16px">
       <h2 style="margin:0 0 8px;font-size:18px">Keyboard shortcuts</h2>
-      <p class="small muted" style="margin:0"><kbd>/</kbd> or <kbd>Ctrl K</kbd> search · <kbd>←</kbd> <kbd>→</kbd> previous / next question · <kbd>M</kbd> mark read · <kbd>Q</kbd> quiz · <kbd>Space</kbd> reveal · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> blanked / shaky / nailed · <kbd>F</kbd> focus · <kbd>?</kbd> all shortcuts</p>
+      <p class="small muted" style="margin:0"><kbd>/</kbd> or <kbd>Ctrl K</kbd> filter the list · <kbd>P</kbd> play or pause · <kbd>←</kbd> <kbd>→</kbd> previous / next step · <kbd>?</kbd> all shortcuts</p>
     </div>`;
   view.onclick = async (e) => {
     const t = e.target.closest("[data-theme]");
@@ -1738,74 +1723,32 @@ function renderSettings() {
     if (e.target.closest("[data-action=export]")) {
       const dump = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^(iw\.explorer\.|prep\.)/.test(k)) dump[k] = localStorage.getItem(k); }
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: "application/json" }));
-      a.download = "intelliwise-explorer-progress.json"; a.click();
+      a.download = "intelliwise-explorer-local.json"; a.click();
     }
-    if (e.target.closest("[data-action=wipe]") && confirm("Clear all read marks, ratings, bookmarks and notes in this browser?")) {
-      Object.keys(localStorage).filter((k) => /^(iw\.explorer\.|prep\.pendingReviews)/.test(k)).forEach((k) => localStorage.removeItem(k));
-      await loadAll(); renderSettings(); toast("Cleared");
-    }
-    if (e.target.closest("[data-action=reload]")) {
-      $("#reload-status").textContent = "Pulling…";
-      try {
-        const r = await api.post("/api/admin/reload");
-        await loadAll();
-        $("#reload-status").textContent = `Loaded ${r.notes} questions and ${r.vocab} words. git: ${r.git}`;
-      } catch (err) { $("#reload-status").textContent = err.message; }
-    }
-    if (e.target.closest("[data-action=logout]")) {
-      await api.post("/api/logout").catch(() => {});
-      showLogin();
+    if (e.target.closest("[data-action=wipe]") && confirm("Clear local Explorer data in this browser?")) {
+      Object.keys(localStorage).filter((k) => /^(iw\.explorer\.|prep\.)/.test(k)).forEach((k) => localStorage.removeItem(k));
+      applyTheme();
+      toast("Cleared");
     }
   };
-  $("#new-per-day").addEventListener("change", async (e) => {
-    S.progress.settings = await api.put("/api/settings", { new_per_day: Math.max(0, +e.target.value || 0) });
-    toast("Saved");
-  });
 }
 
 // ---------------------------------------------------------------- search
 
-const searchEl = $("#search"), searchInput = $("#search-input"), searchResults = $("#search-results");
-let searchSel = 0;
+const searchEl = $("#search");
 
 function openSearch() {
-  if (!S.content) return;
-  searchEl.hidden = false;
-  searchInput.value = "";
-  searchResults.innerHTML = "";
-  searchInput.focus();
-}
-function closeSearch() { searchEl.hidden = true; }
-
-let searchTimer;
-searchInput.addEventListener("input", () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(async () => {
-    const q = searchInput.value.trim();
-    if (!q) { searchResults.innerHTML = ""; return; }
-    const { results } = await api.get(`/api/search?q=${encodeURIComponent(q)}`);
-    searchSel = 0;
-    searchResults.innerHTML = results.length ? results.map((r, i) => {
-      const href = r.kind === "note" ? `#/note/${r.id}` : r.kind === "vocab" ? `#/vocab/${r.id}` : r.kind === "handbook" ? `#/handbook/p/${r.id}` : `#/lesson/${r.id}`;
-      const where = r.kind === "note" ? catTitle(r.area, r.category) : r.kind === "vocab" ? "Vocabulary" : r.kind === "handbook" ? `Handbook · ${r.chapter}` : "Lesson";
-      return `<a href="${href}" class="${i === 0 ? "sel" : ""}"><b>${esc(r.title)}</b> <span class="pill">${esc(where)}</span><span class="snippet">${esc(r.snippet)}</span></a>`;
-    }).join("") : `<div class="empty">No matches.</div>`;
-  }, 140);
-});
-searchInput.addEventListener("keydown", (e) => {
-  const items = $$("a", searchResults);
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault();
-    searchSel = Math.max(0, Math.min(items.length - 1, searchSel + (e.key === "ArrowDown" ? 1 : -1)));
-    items.forEach((a, i) => a.classList.toggle("sel", i === searchSel));
-    items[searchSel]?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter" && items[searchSel]) {
-    location.hash = items[searchSel].getAttribute("href");
-    closeSearch();
+  const go = () => {
+    const q = $("#sim-q");
+    if (q) { q.focus(); q.select(); }
+  };
+  if ($("#sim-q")) return go();
+  if (location.hash !== "#/" && location.hash !== "#/sims" && !location.hash.startsWith("#/sims?")) {
+    location.hash = "#/";
+    setTimeout(go, 50);
   }
-});
-searchResults.addEventListener("click", (e) => { if (e.target.closest("a")) closeSearch(); });
-searchEl.addEventListener("click", (e) => { if (e.target === searchEl) closeSearch(); });
+}
+function closeSearch() { searchEl && (searchEl.hidden = true); }
 
 // ---------------------------------------------------------------- global events
 
@@ -1884,7 +1827,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); return; }
   if (e.key === "Escape") { $("#shortcuts")?.remove(); toggleDrawer(false); }
-  if (e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey || !searchEl.hidden) return;
+  if (e.target.matches("input, textarea, select") || e.ctrlKey || e.metaKey || e.altKey || (searchEl && !searchEl.hidden)) return;
   if (e.key === "?") { e.preventDefault(); showShortcuts(); }
   else if (e.key.toLowerCase() === "f" && $(".explorer") && !S.practice && !S.mock) toggleFocus();
 });
@@ -1900,11 +1843,6 @@ function resetViewHandlers() {
   view.onclick = null;
 }
 
-// ---------------------------------------------------------------- handbook section
-
-const hb = createHandbook({ S, view, $, $$, esc, api, store, toast, vis, isRead, setRead, exTools, showLogin, searchEl });
-routes.splice(routes.length - 1, 0, ...hb.routes);
-
 // ---------------------------------------------------------------- boot
 
 async function boot() {
@@ -1916,7 +1854,7 @@ async function boot() {
     return;
   }
   $("#topbar").hidden = false;
-  $("#tabbar").hidden = false;
+  $("#tabbar") && ($("#tabbar").hidden = true);
   if (location.hash === "#/login") location.hash = "#/";
   await route();
   sync();

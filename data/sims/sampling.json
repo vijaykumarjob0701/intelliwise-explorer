@@ -1,1 +1,415 @@
-{"title":"Temperature, top-k and top-p, animated","description":"Six candidate next tokens with their chances. Temperature reshapes the bars, top-k and top-p cut the list, and one token is sampled.","notes":["temperature-top-k-top-p-sampling"],"replaces":"sampling-steps.svg","size":[900,470],"actors":[{"id":"prompt","type":"box","x":20,"y":28,"w":270,"h":56,"label":"“The capital of France is ___”","color":"pink"},{"id":"model","type":"box","x":20,"y":134,"w":270,"h":60,"label":"Model","icon":"🧠","sub":"one score (logit) per token","color":"blue"},{"id":"probs","type":"bars","x":340,"y":24,"w":540,"rowH":40,"labelW":92,"valueW":58,"title":"Chance of each next token","color":"blue","state":{"values":[0,0,0,0,0,0]},"items":[{"label":"Paris","value":0.5},{"label":"Lyon","value":0.2},{"label":"France","value":0.12},{"label":"the","value":0.08},{"label":"a","value":0.06},{"label":"banana","value":0.04}]},{"id":"temp","type":"chip","x":155,"y":248,"text":"temperature 1.0","color":"gray"},{"id":"topk","type":"chip","x":155,"y":290,"text":"top-k: off","color":"gray"},{"id":"topp","type":"chip","x":155,"y":332,"text":"top-p: off","color":"gray"},{"id":"output","type":"box","x":340,"y":318,"w":540,"h":56,"label":"The capital of France is ___","color":"gray"},{"id":"readout","type":"text","x":340,"y":404,"w":540,"size":13,"tone":"muted","text":""},{"id":"illus","type":"text","x":20,"y":456,"size":11,"tone":"muted","text":"Six tokens and their chances are illustrative, not a real model."},{"id":"e-pm","type":"edge","from":"prompt","to":"model"},{"id":"e-mb","type":"edge","from":"model","to":"probs"},{"id":"e-bo","type":"edge","from":"probs","to":"output","hidden":true}],"steps":[{"title":"Score every possible next token","text":"The [model](#model) reads the prompt and gives every token in its vocabulary a score. Softmax turns the scores into [chances](#probs) that add up to 1. Here are the top six. Nothing is chosen yet.","focus":["prompt","model","probs"],"flow":[{"edge":"e-pm","label":"prompt","color":"pink","dur":900},{"edge":"e-mb","label":"scores","color":"blue","dur":900,"delay":1000}],"after":{"set":{"probs":{"values":[0.5,0.2,0.12,0.08,0.06,0.04]}}}},{"title":"Temperature below 1: sharper","text":"[Temperature](#temp) divides the scores before softmax. At **0.5** the leader grows: Paris goes from 0.50 to 0.79, and the long tail shrinks. Watch the order: it never changes, and no token is removed.","focus":["temp","probs"],"set":{"temp":{"text":"temperature 0.5","color":"amber"},"probs":{"values":[0.79,0.13,0.05,0.02,0.01,0.01]}}},{"title":"Temperature above 1: flatter","text":"At **1.5** the bars even out. Paris drops to 0.38 and even *banana* rises from 0.04 to 0.07, so odd choices happen more often. Still the same order, still all six tokens.","focus":["temp","probs"],"set":{"temp":{"text":"temperature 1.5","color":"amber"},"probs":{"values":[0.38,0.2,0.15,0.11,0.09,0.07]}}},{"title":"Top-k = 3: keep a fixed number","text":"Back to temperature 1. [Top-k](#topk) keeps only the **3** most likely tokens and drops the rest, however sure or unsure the model is. Raising the temperature cannot bring *the*, *a* or *banana* back, because it never changes the ranking.","focus":["topk","probs"],"set":{"temp":{"text":"temperature 1.0","color":"gray"},"topk":{"text":"top-k 3","color":"amber"},"probs":{"values":[0.5,0.2,0.12,0.08,0.06,0.04],"states":["keep","keep","keep","cut","cut","cut"],"notes":["","","","dropped","dropped","dropped"]}}},{"title":"Top-p = 0.7: keep a probability budget","text":"[Top-p](#topp) adds chances from the top until they reach **0.7**: Paris 0.50, plus Lyon 0.20 = 0.70. Budget reached, so it stops there. When the model is sure, this set is small; when it is unsure, it grows.","focus":["topp","probs"],"set":{"topk":{"text":"top-k: off","color":"gray"},"topp":{"text":"top-p 0.7","color":"amber"},"probs":{"states":["keep","keep","cut","cut","cut","cut"],"notes":["total 0.50","total 0.70 ✓","dropped","dropped","dropped","dropped"]},"readout":{"text":"0.50 + 0.20 = 0.70, which reaches p = 0.7. Everything below is dropped."}}},{"title":"Rescale, then sample one token","text":"The kept chances are rescaled to add up to 1: Paris 0.71, Lyon 0.29. Then one token is drawn at random with those chances. This time it is **Paris**. Run it again and you will sometimes get Lyon. Press **Try it yourself** to play with the knobs.","show":["e-bo"],"focus":["probs","output"],"set":{"probs":{"values":[0.71,0.29,0,0,0,0],"states":["pick","keep","cut","cut","cut","cut"],"notes":["picked","","","","",""]},"readout":{"text":"Rescaled: 0.50 / 0.70 = 0.71 and 0.20 / 0.70 = 0.29."}},"flow":[{"edge":"e-bo","label":"Paris","color":"green","dur":900,"delay":700}],"after":{"set":{"output":{"label":"The capital of France is Paris","color":"green"}}}}],"playground":{"kind":"sampling","step":1,"title":"Try it yourself","text":"Move the sliders and watch the bars. Temperature reshapes them, top-k and top-p cut them. Then press **Sample** a few times and see which tokens can come out.","bars":"probs","output":"output","readout":"readout","outputText":"The capital of France is {token}","chips":{"t":"temp","k":"topk","p":"topp"},"tokens":["Paris","Lyon","France","the","a","banana"],"probs":[0.5,0.2,0.12,0.08,0.06,0.04]},"id":"sampling"}
+{
+  "title": "Temperature, top-k and top-p, animated",
+  "description": "Six candidate next tokens with their chances. Temperature reshapes the bars, top-k and top-p cut the list, and one token is sampled.",
+  "replaces": "sampling-steps.svg",
+  "size": [
+    900,
+    470
+  ],
+  "actors": [
+    {
+      "id": "prompt",
+      "type": "box",
+      "x": 20,
+      "y": 28,
+      "w": 270,
+      "h": 56,
+      "label": "“The capital of France is ___”",
+      "color": "pink"
+    },
+    {
+      "id": "model",
+      "type": "box",
+      "x": 20,
+      "y": 134,
+      "w": 270,
+      "h": 60,
+      "label": "Model",
+      "icon": "🧠",
+      "sub": "one score (logit) per token",
+      "color": "blue"
+    },
+    {
+      "id": "probs",
+      "type": "bars",
+      "x": 340,
+      "y": 24,
+      "w": 540,
+      "rowH": 40,
+      "labelW": 92,
+      "valueW": 58,
+      "title": "Chance of each next token",
+      "color": "blue",
+      "state": {
+        "values": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "items": [
+        {
+          "label": "Paris",
+          "value": 0.5
+        },
+        {
+          "label": "Lyon",
+          "value": 0.2
+        },
+        {
+          "label": "France",
+          "value": 0.12
+        },
+        {
+          "label": "the",
+          "value": 0.08
+        },
+        {
+          "label": "a",
+          "value": 0.06
+        },
+        {
+          "label": "banana",
+          "value": 0.04
+        }
+      ]
+    },
+    {
+      "id": "temp",
+      "type": "chip",
+      "x": 155,
+      "y": 248,
+      "text": "temperature 1.0",
+      "color": "gray"
+    },
+    {
+      "id": "topk",
+      "type": "chip",
+      "x": 155,
+      "y": 290,
+      "text": "top-k: off",
+      "color": "gray"
+    },
+    {
+      "id": "topp",
+      "type": "chip",
+      "x": 155,
+      "y": 332,
+      "text": "top-p: off",
+      "color": "gray"
+    },
+    {
+      "id": "output",
+      "type": "box",
+      "x": 340,
+      "y": 318,
+      "w": 540,
+      "h": 56,
+      "label": "The capital of France is ___",
+      "color": "gray"
+    },
+    {
+      "id": "readout",
+      "type": "text",
+      "x": 340,
+      "y": 404,
+      "w": 540,
+      "size": 13,
+      "tone": "muted",
+      "text": ""
+    },
+    {
+      "id": "illus",
+      "type": "text",
+      "x": 20,
+      "y": 456,
+      "size": 11,
+      "tone": "muted",
+      "text": "Six tokens and their chances are illustrative, not a real model."
+    },
+    {
+      "id": "e-pm",
+      "type": "edge",
+      "from": "prompt",
+      "to": "model"
+    },
+    {
+      "id": "e-mb",
+      "type": "edge",
+      "from": "model",
+      "to": "probs"
+    },
+    {
+      "id": "e-bo",
+      "type": "edge",
+      "from": "probs",
+      "to": "output",
+      "hidden": true
+    }
+  ],
+  "steps": [
+    {
+      "title": "Score every possible next token",
+      "text": "The [model](#model) reads the prompt and gives every token in its vocabulary a score. Softmax turns the scores into [chances](#probs) that add up to 1. Here are the top six. Nothing is chosen yet.",
+      "focus": [
+        "prompt",
+        "model",
+        "probs"
+      ],
+      "flow": [
+        {
+          "edge": "e-pm",
+          "label": "prompt",
+          "color": "pink",
+          "dur": 900
+        },
+        {
+          "edge": "e-mb",
+          "label": "scores",
+          "color": "blue",
+          "dur": 900,
+          "delay": 1000
+        }
+      ],
+      "after": {
+        "set": {
+          "probs": {
+            "values": [
+              0.5,
+              0.2,
+              0.12,
+              0.08,
+              0.06,
+              0.04
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Temperature below 1: sharper",
+      "text": "[Temperature](#temp) divides the scores before softmax. At **0.5** the leader grows: Paris goes from 0.50 to 0.79, and the long tail shrinks. Watch the order: it never changes, and no token is removed.",
+      "focus": [
+        "temp",
+        "probs"
+      ],
+      "set": {
+        "temp": {
+          "text": "temperature 0.5",
+          "color": "amber"
+        },
+        "probs": {
+          "values": [
+            0.79,
+            0.13,
+            0.05,
+            0.02,
+            0.01,
+            0.01
+          ]
+        }
+      }
+    },
+    {
+      "title": "Temperature above 1: flatter",
+      "text": "At **1.5** the bars even out. Paris drops to 0.38 and even *banana* rises from 0.04 to 0.07, so odd choices happen more often. Still the same order, still all six tokens.",
+      "focus": [
+        "temp",
+        "probs"
+      ],
+      "set": {
+        "temp": {
+          "text": "temperature 1.5",
+          "color": "amber"
+        },
+        "probs": {
+          "values": [
+            0.38,
+            0.2,
+            0.15,
+            0.11,
+            0.09,
+            0.07
+          ]
+        }
+      }
+    },
+    {
+      "title": "Top-k = 3: keep a fixed number",
+      "text": "Back to temperature 1. [Top-k](#topk) keeps only the **3** most likely tokens and drops the rest, however sure or unsure the model is. Raising the temperature cannot bring *the*, *a* or *banana* back, because it never changes the ranking.",
+      "focus": [
+        "topk",
+        "probs"
+      ],
+      "set": {
+        "temp": {
+          "text": "temperature 1.0",
+          "color": "gray"
+        },
+        "topk": {
+          "text": "top-k 3",
+          "color": "amber"
+        },
+        "probs": {
+          "values": [
+            0.5,
+            0.2,
+            0.12,
+            0.08,
+            0.06,
+            0.04
+          ],
+          "states": [
+            "keep",
+            "keep",
+            "keep",
+            "cut",
+            "cut",
+            "cut"
+          ],
+          "notes": [
+            "",
+            "",
+            "",
+            "dropped",
+            "dropped",
+            "dropped"
+          ]
+        }
+      }
+    },
+    {
+      "title": "Top-p = 0.7: keep a probability budget",
+      "text": "[Top-p](#topp) adds chances from the top until they reach **0.7**: Paris 0.50, plus Lyon 0.20 = 0.70. Budget reached, so it stops there. When the model is sure, this set is small; when it is unsure, it grows.",
+      "focus": [
+        "topp",
+        "probs"
+      ],
+      "set": {
+        "topk": {
+          "text": "top-k: off",
+          "color": "gray"
+        },
+        "topp": {
+          "text": "top-p 0.7",
+          "color": "amber"
+        },
+        "probs": {
+          "states": [
+            "keep",
+            "keep",
+            "cut",
+            "cut",
+            "cut",
+            "cut"
+          ],
+          "notes": [
+            "total 0.50",
+            "total 0.70 ✓",
+            "dropped",
+            "dropped",
+            "dropped",
+            "dropped"
+          ]
+        },
+        "readout": {
+          "text": "0.50 + 0.20 = 0.70, which reaches p = 0.7. Everything below is dropped."
+        }
+      }
+    },
+    {
+      "title": "Rescale, then sample one token",
+      "text": "The kept chances are rescaled to add up to 1: Paris 0.71, Lyon 0.29. Then one token is drawn at random with those chances. This time it is **Paris**. Run it again and you will sometimes get Lyon. Press **Try it yourself** to play with the knobs.",
+      "show": [
+        "e-bo"
+      ],
+      "focus": [
+        "probs",
+        "output"
+      ],
+      "set": {
+        "probs": {
+          "values": [
+            0.71,
+            0.29,
+            0,
+            0,
+            0,
+            0
+          ],
+          "states": [
+            "pick",
+            "keep",
+            "cut",
+            "cut",
+            "cut",
+            "cut"
+          ],
+          "notes": [
+            "picked",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        },
+        "readout": {
+          "text": "Rescaled: 0.50 / 0.70 = 0.71 and 0.20 / 0.70 = 0.29."
+        }
+      },
+      "flow": [
+        {
+          "edge": "e-bo",
+          "label": "Paris",
+          "color": "green",
+          "dur": 900,
+          "delay": 700
+        }
+      ],
+      "after": {
+        "set": {
+          "output": {
+            "label": "The capital of France is Paris",
+            "color": "green"
+          }
+        }
+      }
+    }
+  ],
+  "playground": {
+    "kind": "sampling",
+    "step": 1,
+    "title": "Try it yourself",
+    "text": "Move the sliders and watch the bars. Temperature reshapes them, top-k and top-p cut them. Then press **Sample** a few times and see which tokens can come out.",
+    "bars": "probs",
+    "output": "output",
+    "readout": "readout",
+    "outputText": "The capital of France is {token}",
+    "chips": {
+      "t": "temp",
+      "k": "topk",
+      "p": "topp"
+    },
+    "tokens": [
+      "Paris",
+      "Lyon",
+      "France",
+      "the",
+      "a",
+      "banana"
+    ],
+    "probs": [
+      0.5,
+      0.2,
+      0.12,
+      0.08,
+      0.06,
+      0.04
+    ]
+  },
+  "id": "sampling"
+}
