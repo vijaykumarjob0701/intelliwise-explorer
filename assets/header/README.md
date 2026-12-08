@@ -1,4 +1,4 @@
-# Intelliwise shared header (v2)
+# Intelliwise shared header (v3)
 
 Canonical files for the site-wide header used on every theintelliwise.com property.
 
@@ -23,6 +23,12 @@ This Markdown file is excluded from the GitHub Pages Jekyll build. A previous wo
 ## Install
 
 1. Copy `header.css` and `header.js` to `/assets/header/` on the site.
-2. Paste `snippet.html` after the skip-to-content link (set `data-iw-site` to `home`, `blogs`, `skills`, `games`, `explorer`, `courses`, or `tools`).
+2. Paste `snippet.html` after the skip-to-content link (set `data-iw-site` to `home`, `blogs`, `skills`, `games`, `explorer`, `apps`, `courses`, or `tools`).
 3. In `<head>`: `<link rel="stylesheet" href="/assets/header/header.css">`
 4. Before `</body>` or with `defer`: `<script src="/assets/header/header.js" defer></script>`
+
+## v3 change (Apps)
+
+- New nav item **Apps** after Explorer. It links to `https://theintelliwise.com/apps/`, a page on the main site, not a subdomain.
+- `header.js` marks Apps as the current page when the path starts with `/apps` on the main site.
+- Every other site needs the new `snippet.html` nav line and the new `header.js`. `header.css` only changed its version comment.

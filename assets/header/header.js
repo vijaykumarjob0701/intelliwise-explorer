@@ -1,4 +1,4 @@
-/* IW header v2 — canonical: https://theintelliwise.com/assets/header/
+/* IW header v3 — canonical: https://theintelliwise.com/assets/header/
    Copy this file into each Intelliwise site. Handles the mobile Menu button
    and marks the current site in the nav. The header HTML itself is inlined
    in the page so the bar is in the first paint (no layout shift). */
@@ -17,6 +17,7 @@
     else if (host.indexOf("explorer.") === 0) site = "explorer";
     else if (host.indexOf("courses.") === 0) site = "courses";
     else if (host.indexOf("tools.") === 0) site = "tools";
+    else if (location.pathname.indexOf("/apps") === 0) site = "apps";
     else site = "home";
   }
 
@@ -35,6 +36,9 @@
       var on = false;
       if (hostOf[site]) {
         on = (a.hostname || "").replace(/^www\./, "") === hostOf[site];
+      } else if (site === "apps") {
+        // Apps is a page on the main site (theintelliwise.com/apps/), not a subdomain.
+        on = (a.hostname || "").replace(/^www\./, "") === "theintelliwise.com" && a.pathname.indexOf("/apps") === 0;
       }
       a.classList.toggle("iw-on", on);
       if (on) a.setAttribute("aria-current", "page");
